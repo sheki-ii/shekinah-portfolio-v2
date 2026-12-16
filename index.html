@@ -184,10 +184,85 @@
         transform: none;
       }
     }
+
+    /* LOGIN SCREEN */
+    #loginScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #263B5D;
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+    }
+    #loginScreen.hidden { display: none !important; }
+    #appContent.hidden { display: none !important; }
+    #loginScreen .card {
+      width: min(420px, 92vw);
+      padding: 3rem 2rem;
+      text-align: center;
+      backdrop-filter: blur(8px);
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 1.5rem;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,.5);
+    }
+    #loginScreen .brand {
+      width: 4rem; height: 4rem;
+      border-radius: 1rem;
+      background: #fff;
+      color: #263B5D;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 800;
+      font-size: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    #loginScreen h1 { font-size: 2rem; font-weight: 800; margin: 0 0 .75rem; letter-spacing: -.02em; }
+    #loginScreen p.sub { color: rgba(255,255,255,.85); font-size: .95rem; margin: 0 0 1.75rem; line-height: 1.5; }
+    #loginScreen form { display: flex; flex-direction: column; gap: 1rem; }
+    #loginScreen input[type="email"] {
+      padding: .85rem 1rem; border-radius: .75rem; border: 0;
+      outline: 2px solid transparent; outline-offset: 2px;
+      font-size: 1rem; background: rgba(255,255,255,.1); color: #fff;
+    }
+    #loginScreen input[type="email"]::placeholder { color: rgba(255,255,255,.55); }
+    #loginScreen input[type="email"]:focus { outline-color: #38bdf8; background: rgba(255,255,255,.18); }
+    #loginScreen button[type="submit"] {
+      padding: .85rem 1.5rem; border-radius: .75rem; border: 0;
+      background: #fff; color: #263B5D; font-weight: 800; font-size: 1rem;
+      cursor: pointer; transition: transform .15s, background .15s;
+    }
+    #loginScreen button[type="submit"]:hover { background: #f1f5f9; transform: translateY(-1px); }
+    #loginScreen button[type="submit"]:active { transform: translateY(0); }
+    #loginError { color: #fca5a5; font-size: .875rem; margin-top: .5rem; }
+
   </style>
 </head>
 
 <body class="antialiased">
+
+  <!-- LOGIN SCREEN (first page) -->
+  <div id="loginScreen">
+    <div class="card">
+      <div class="brand">S</div>
+      <h1>Enter your email</h1>
+      <p class="sub">Welcome to Shekinah Lei Dela Peña’s science educator portfolio.<br>
+      Please enter your email to continue.</p>
+      <form id="loginForm" novalidate>
+        <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email" required>
+        <button type="submit">Continue</button>
+      </form>
+      <p id="loginError" hidden>Please enter a valid email address.</p>
+    </div>
+  </div>
+
+  <!-- APP CONTENT (shown after sign-in) -->
+  <div id="appContent" hidden>
 
   <!-- NAVIGATION -->
   <header class="fixed top-0 inset-x-0 z-50 surface/95 backdrop-blur-lg"
@@ -719,7 +794,8 @@
       </button>
 
     </div>
-  </div>
+  </div></div>
+
 
 
   <!-- JAVASCRIPT -->
@@ -1019,70 +1095,6 @@
   var USER_KEY = 'topic_reflections_user', VISITS_KEY = 'topic_reflections_visits', POSTS_KEY = 'topic_reflections_posts';
   function load(k, d){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } }
   function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
-  var user = load(USER_KEY, '') || '';
-  var visits = load(VISITS_KEY, []);
-  var posts = load(POSTS_KEY, []);
-  if (!Array.isArray(visits)) visits = [];
-  if (!Array.isArray(posts)) posts = [];
-  var authBtn = document.getElementById('authBtn'), authModal = document.getElementById('authModal'),
-      authForm = document.getElementById('authForm'), authEmail = document.getElementById('authEmail'),
-      authError = document.getElementById('authError'), authFormWrap = document.getElementById('authFormWrap'),
-      signedBox = document.getElementById('signedBox'), authUserLabel = document.getElementById('authUserLabel'),
-      signOutBtn = document.getElementById('signOutBtn'), authClose = document.getElementById('authClose'),
-      postWrap = document.getElementById('postWrap'), postForm = document.getElementById('postForm'),
-      postText = document.getElementById('postText'), postHint = document.getElementById('postHint'),
-      reflectionPosts = document.getElementById('reflectionPosts'), visitsWrap = document.getElementById('visitsWrap'),
-      visitsList = document.getElementById('visitsList');
-  if (!authBtn || !authModal || !reflectionPosts) return;
-  function isOwner(){ return user === OWNER; }
-  function fmt(iso){ try { return new Date(iso).toLocaleString(); } catch(e){ return String(iso); } }
-  function renderPosts(){
-    reflectionPosts.innerHTML = '';
-    if (!posts.length){
-      var p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Nothing posted yet.';
-      reflectionPosts.appendChild(p); return;
-    }
-    posts.slice().reverse().forEach(function(post, idx){
-      var realIdx = posts.length - 1 - idx;
-      var card = document.createElement('article'); card.className = 'surface rounded-2xl p-6';
-      var body = document.createElement('p'); body.className = 'mt-2 leading-relaxed';
-      body.style.whiteSpace = 'pre-wrap'; body.textContent = post.text;
-      var meta = document.createElement('p'); meta.className = 'muted text-sm mt-3';
-      meta.textContent = fmt(post.at);
-      card.appendChild(body); card.appendChild(meta);
-      if (isOwner()){
-        var del = document.createElement('button'); del.type = 'button'; del.textContent = 'Delete';
-        del.className = 'mt-3 text-sm font-semibold underline';
-        del.addEventListener('click', function(){ posts.splice(realIdx, 1); save(POSTS_KEY, posts); renderPosts(); });
-        card.appendChild(del);
-      }
-      reflectionPosts.appendChild(card);
-    });
-  }
-  function renderVisits(){
-    visitsList.innerHTML = '';
-    if (!visits.length){
-      var li = document.createElement('li'); li.textContent = 'No sign-ins recorded on this device yet.';
-      visitsList.appendChild(li); return;
-    }
-    visits.slice().reverse().forEach(function(v){
-      var li = document.createElement('li');
-      li.textContent = v.at ? (fmt(v.at) + ' \u2014 ' + v.email) : v.email;
-      visitsList.appendChild(li);
-    });
-  }
-  function renderAuth(){
-    authBtn.textContent = user ? user : 'Sign in';
-    authBtn.title = user ? ('Signed in as ' + user) : 'Sign in with your email';
-    signedBox.hidden = !user;
-    authFormWrap.hidden = !!user;
-    if (user) authUserLabel.textContent = user + (isOwner() ? ' (owner)' : '');
-    postWrap.hidden = !isOwner();
-    if (postHint) postHint.style.display = isOwner() ? 'none' : '';
-    visitsWrap.hidden = !isOwner();
-    if (isOwner()) renderVisits();
-    renderPosts();
-  }
   function emailVisit(email){
     if (email === OWNER) return;
     try {
@@ -1098,34 +1110,146 @@
       }).catch(function(){});
     } catch(e){}
   }
-  function openModal(){ authModal.style.display = 'flex'; if (!user && authEmail) authEmail.focus(); }
-  function closeModal(){ authModal.style.display = 'none'; }
-  authBtn.addEventListener('click', openModal);
-  authClose.addEventListener('click', closeModal);
-  authModal.addEventListener('click', function(e){ if (e.target === authModal) closeModal(); });
-  authForm.addEventListener('submit', function(e){
-    e.preventDefault();
-    var email = authEmail.value.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ authError.hidden = false; return; }
-    authError.hidden = true;
-    user = email; save(USER_KEY, user);
-    visits.push({ email: email, at: new Date().toISOString() }); save(VISITS_KEY, visits);
-    emailVisit(email);
-    authEmail.value = '';
-    renderAuth(); closeModal();
-  });
-  signOutBtn.addEventListener('click', function(){
-    user = ''; try { localStorage.removeItem(USER_KEY); } catch(e){}
-    renderAuth(); closeModal();
-  });
-  postForm.addEventListener('submit', function(e){
-    e.preventDefault();
-    if (!isOwner()) return;
-    var text = postText.value.trim(); if (!text) return;
-    posts.push({ text: text, at: new Date().toISOString() }); save(POSTS_KEY, posts);
-    postText.value = ''; renderPosts();
-  });
-  renderAuth();
+  var user = load(USER_KEY, '') || '';
+  var visits = load(VISITS_KEY, []);
+  var posts = load(POSTS_KEY, []);
+  if (!Array.isArray(visits)) visits = [];
+  if (!Array.isArray(posts)) posts = [];
+
+  var loginScreen = document.getElementById('loginScreen');
+  var appContent = document.getElementById('appContent');
+  var loginForm = document.getElementById('loginForm');
+  var loginEmail = document.getElementById('loginEmail');
+  var loginError = document.getElementById('loginError');
+
+  function showApp(){
+    if (loginScreen) loginScreen.classList.add('hidden');
+    if (appContent) appContent.hidden = false;
+  }
+  function showLogin(){
+    if (loginScreen) loginScreen.classList.remove('hidden');
+    if (appContent) appContent.hidden = true;
+  }
+
+  if (user){
+    showApp();
+  } else {
+    showLogin();
+  }
+
+  if (loginForm && loginEmail){
+    loginForm.addEventListener('submit', function(e){
+      e.preventDefault();
+      var email = loginEmail.value.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+        loginError.hidden = false;
+        loginEmail.focus();
+        return;
+      }
+      loginError.hidden = true;
+      user = email;
+      save(USER_KEY, user);
+      visits.push({ email: email, at: new Date().toISOString() });
+      save(VISITS_KEY, visits);
+      emailVisit(email);
+      loginEmail.value = '';
+      showApp();
+      initApp();
+    });
+  }
+
+  var authBtn = document.getElementById('authBtn'), authModal = document.getElementById('authModal'),
+      authForm = document.getElementById('authForm'), authEmail = document.getElementById('authEmail'),
+      authError = document.getElementById('authError'), authFormWrap = document.getElementById('authFormWrap'),
+      signedBox = document.getElementById('signedBox'), authUserLabel = document.getElementById('authUserLabel'),
+      signOutBtn = document.getElementById('signOutBtn'), authClose = document.getElementById('authClose'),
+      postWrap = document.getElementById('postWrap'), postForm = document.getElementById('postForm'),
+      postText = document.getElementById('postText'), postHint = document.getElementById('postHint'),
+      reflectionPosts = document.getElementById('reflectionPosts'), visitsWrap = document.getElementById('visitsWrap'),
+      visitsList = document.getElementById('visitsList');
+
+  function initApp(){
+    if (!authBtn || !authModal || !reflectionPosts) return;
+    function isOwner(){ return user === OWNER; }
+    function fmt(iso){ try { return new Date(iso).toLocaleString(); } catch(e){ return String(iso); } }
+    function renderPosts(){
+      reflectionPosts.innerHTML = '';
+      if (!posts.length){
+        var p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Nothing posted yet.';
+        reflectionPosts.appendChild(p); return;
+      }
+      posts.slice().reverse().forEach(function(post, idx){
+        var realIdx = posts.length - 1 - idx;
+        var card = document.createElement('article'); card.className = 'surface rounded-2xl p-6';
+        var body = document.createElement('p'); body.className = 'mt-2 leading-relaxed';
+        body.style.whiteSpace = 'pre-wrap'; body.textContent = post.text;
+        var meta = document.createElement('p'); meta.className = 'muted text-sm mt-3';
+        meta.textContent = fmt(post.at);
+        card.appendChild(body); card.appendChild(meta);
+        if (isOwner()){
+          var del = document.createElement('button'); del.type = 'button'; del.textContent = 'Delete';
+          del.className = 'mt-3 text-sm font-semibold underline';
+          del.addEventListener('click', function(){ posts.splice(realIdx, 1); save(POSTS_KEY, posts); renderPosts(); });
+          card.appendChild(del);
+        }
+        reflectionPosts.appendChild(card);
+      });
+    }
+    function renderVisits(){
+      visitsList.innerHTML = '';
+      if (!visits.length){
+        var li = document.createElement('li'); li.textContent = 'No sign-ins recorded on this device yet.';
+        visitsList.appendChild(li); return;
+      }
+      visits.slice().reverse().forEach(function(v){
+        var li = document.createElement('li');
+        li.textContent = v.at ? (fmt(v.at) + ' \u2014 ' + v.email) : v.email;
+        visitsList.appendChild(li);
+      });
+    }
+    function renderAuth(){
+      authBtn.textContent = user ? user : 'Sign in';
+      authBtn.title = user ? ('Signed in as ' + user) : 'Sign in with your email';
+      signedBox.hidden = !user;
+      authFormWrap.hidden = !!user;
+      if (user) authUserLabel.textContent = user + (isOwner() ? ' (owner)' : '');
+      postWrap.hidden = !isOwner();
+      if (postHint) postHint.style.display = isOwner() ? 'none' : '';
+      visitsWrap.hidden = !isOwner();
+      if (isOwner()) renderVisits();
+      renderPosts();
+    }
+    function openModal(){ authModal.style.display = 'flex'; if (!user && authEmail) authEmail.focus(); }
+    function closeModal(){ authModal.style.display = 'none'; }
+    authBtn.addEventListener('click', openModal);
+    authClose.addEventListener('click', closeModal);
+    authModal.addEventListener('click', function(event){ if (event.target === authModal) closeModal(); });
+    authForm.addEventListener('submit', function(event){
+      event.preventDefault();
+      var email = authEmail.value.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ authError.hidden = false; return; }
+      authError.hidden = true;
+      user = email; save(USER_KEY, user);
+      visits.push({ email: email, at: new Date().toISOString() }); save(VISITS_KEY, visits);
+      emailVisit(email);
+      authEmail.value = '';
+      renderAuth(); closeModal();
+    });
+    signOutBtn.addEventListener('click', function(){
+      user = ''; try { localStorage.removeItem(USER_KEY); } catch(e){}
+      renderAuth(); closeModal(); showLogin();
+    });
+    postForm.addEventListener('submit', function(event){
+      event.preventDefault();
+      if (!isOwner()) return;
+      var text = postText.value.trim(); if (!text) return;
+      posts.push({ text: text, at: new Date().toISOString() }); save(POSTS_KEY, posts);
+      postText.value = ''; renderPosts();
+    });
+    renderAuth();
+  }
+
+  if (user) initApp();
 })();
 </script>
 </body>
