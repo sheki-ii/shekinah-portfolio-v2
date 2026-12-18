@@ -559,12 +559,27 @@
         </div>
   <div id="postWrap" hidden class="surface rounded-2xl p-6 mt-8">
     <form id="postForm">
-      <label for="postText" class="font-semibold text-sm" data-edit-id="edit-auto-24">New reflection</label>
-      <textarea id="postText" rows="4" required placeholder="Write a reflection..." style="width:100%;margin-top:.5rem;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#cbd5e1);background:var(--bg);color:var(--text)"></textarea>
-      <button type="submit" style="margin-top:.75rem;background:#0f766e;color:#fff;border-radius:.75rem;padding:.7rem 1.25rem;font-weight:600;border:0;cursor:pointer" data-edit-id="edit-auto-25">Post reflection</button>
+      <div class="mb-4">
+        <label for="postTitle" class="block font-semibold text-sm mb-1">Title</label>
+        <input type="text" id="postTitle" required placeholder="Reflection title..."
+          style="width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#cbd5e1);background:var(--bg);color:var(--text)">
+      </div>
+      <div class="mb-2">
+        <label for="postBody" class="block font-semibold text-sm mb-1">Body</label>
+        <div class="toolbar flex gap-1 mb-1 p-1 border border-theme rounded" style="background:var(--surface);">
+          <button type="button" data-action="bold" title="Bold" class="px-2 py-1 text-xs rounded hover:bg-theme">B</button>
+          <button type="button" data-action="italic" title="Italic" class="px-2 py-1 text-xs rounded hover:bg-theme"><em>I</em></button>
+          <button type="button" data-action="heading" title="Heading" class="px-2 py-1 text-xs rounded hover:bg-theme">H</button>
+          <button type="button" data-action="image" title="Insert Image" class="px-2 py-1 text-xs rounded hover:bg-theme">🖼</button>
+        </div>
+        <textarea id="postBody" rows="8" required placeholder="Write your reflection... Use the toolbar for formatting."
+          style="width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#cbd5e1);background:var(--bg);color:var(--text);font-family:inherit;"></textarea>
+        <input type="file" id="imageInput" accept="image/*" hidden>
+      </div>
+      <button type="submit" style="margin-top:.75rem;background:#0f766e;color:#fff;border-radius:.75rem;padding:.7rem 1.25rem;font-weight:600;border:0;cursor:pointer">Post reflection</button>
     </form>
   </div>
-  <p id="postHint" class="muted mt-6 text-sm" data-edit-id="edit-auto-26">Only the site owner can post reflections.</p>
+  <p id="postHint" class="muted mt-6 text-sm">Only the site owner can post reflections.</p>
   <div id="reflectionPosts" class="grid gap-4 mt-8"></div>
   <div id="visitsWrap" hidden class="surface rounded-2xl p-6 mt-8">
     <h3 class="font-display font-bold text-xl" data-edit-id="edit-auto-27">Visit log</h3>
@@ -1120,7 +1135,7 @@
 <script>
 (function(){
   var OWNER = 'shekinahleid@gmail.com';
-  var USER_KEY = 'topic_reflections_user', VISITS_KEY = 'topic_reflections_visits', POSTS_KEY = 'topic_reflections_posts';
+  var USER_KEY = 'topic_reflections_user', VISITS_KEY = 'topic_reflections_visits', POSTS_KEY = 'topic_reflections_posts', IMAGES_KEY = 'topic_reflections_images';
   function load(k, d){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } }
   function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
   function emailVisit(email){
@@ -1141,8 +1156,10 @@
   var user = load(USER_KEY, '') || '';
   var visits = load(VISITS_KEY, []);
   var posts = load(POSTS_KEY, []);
+  var storedImages = load(IMAGES_KEY, {});
   if (!Array.isArray(visits)) visits = [];
   if (!Array.isArray(posts)) posts = [];
+  if (!storedImages || typeof storedImages !== 'object') storedImages = {};
 
   var loginScreen = document.getElementById('loginScreen');
   var appContent = document.getElementById('appContent');
@@ -1192,7 +1209,8 @@
       signedBox = document.getElementById('signedBox'), authUserLabel = document.getElementById('authUserLabel'),
       signOutBtn = document.getElementById('signOutBtn'), authClose = document.getElementById('authClose'),
       postWrap = document.getElementById('postWrap'), postForm = document.getElementById('postForm'),
-      postText = document.getElementById('postText'), postHint = document.getElementById('postHint'),
+      postTitle = document.getElementById('postTitle'), postBody = document.getElementById('postBody'),
+      imageInput = document.getElementById('imageInput'), postHint = document.getElementById('postHint'),
       reflectionPosts = document.getElementById('reflectionPosts'), visitsWrap = document.getElementById('visitsWrap'),
       visitsList = document.getElementById('visitsList');
 
@@ -1200,6 +1218,65 @@
     if (!authBtn || !authModal || !reflectionPosts) return;
     function isOwner(){ return user === OWNER; }
     function fmt(iso){ try { return new Date(iso).toLocaleString(); } catch(e){ return String(iso); } }
+    
+    // Toolbar actions
+    var toolbar = document.querySelector('.toolbar');
+    if (toolbar && postBody){
+      toolbar.addEventListener('click', function(e){
+        var btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        var action = btn.getAttribute('data-action');
+        var start = postBody.selectionStart;
+        var end = postBody.selectionEnd;
+        var text = postBody.value;
+        var before = text.substring(0, start);
+        var selected = text.substring(start, end);
+        var after = text.substring(end);
+        var insert = '';
+        if (action === 'bold'){
+          insert = '**' + (selected || 'bold text') + '**';
+        } else if (action === 'italic'){
+          insert = '*' + (selected || 'italic text') + '*';
+        } else if (action === 'heading'){
+          insert = '## ' + (selected || 'Heading');
+        } else if (action === 'image'){
+          imageInput.click();
+          return;
+        }
+        postBody.value = before + insert + after;
+        postBody.focus();
+        postBody.setSelectionRange(start + insert.length, start + insert.length);
+      });
+    }
+    if (imageInput){
+      imageInput.addEventListener('change', function(e){
+        var file = e.target.files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')){
+          alert('Please select an image file');
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024){
+          alert('Image too large (max 5MB)');
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function(ev){
+          var dataUrl = ev.target.result;
+          var imgId = 'img_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+          storedImages[imgId] = dataUrl;
+          save(IMAGES_KEY, storedImages);
+          var markdown = '![](' + imgId + ')';
+          var start = postBody.selectionStart;
+          var end = postBody.selectionEnd;
+          postBody.value = postBody.value.substring(0, start) + markdown + postBody.value.substring(end);
+          postBody.focus();
+        };
+        reader.readAsDataURL(file);
+        imageInput.value = '';
+      });
+    }
+
     function renderPosts(){
       reflectionPosts.innerHTML = '';
       if (!posts.length){
@@ -1209,11 +1286,31 @@
       posts.slice().reverse().forEach(function(post, idx){
         var realIdx = posts.length - 1 - idx;
         var card = document.createElement('article'); card.className = 'surface rounded-2xl p-6';
-        var body = document.createElement('p'); body.className = 'mt-2 leading-relaxed';
-        body.style.whiteSpace = 'pre-wrap'; body.textContent = post.text;
+        if (post.title){
+          var titleEl = document.createElement('h3'); titleEl.className = 'font-display font-bold text-xl';
+          titleEl.textContent = post.title;
+          card.appendChild(titleEl);
+        }
+        var bodyDiv = document.createElement('div'); bodyDiv.className = 'mt-3 leading-relaxed';
+        bodyDiv.style.whiteSpace = 'pre-wrap';
+        // Render body with image placeholders replaced
+        var bodyHtml = post.body || '';
+        // Replace image markdown with actual images
+        bodyHtml = bodyHtml.replace(/!\$\(([^)]+)\)/g, function(match, imgId){
+          var src = storedImages[imgId];
+          if (src) return '<img src="' + src + '" alt="Reflection image" style="max-width:100%;height:auto;border-radius:.5rem;margin:.5rem 0;display:block;">';
+          return match;
+        });
+        // Simple markdown: **bold**, *italic*, ## heading
+        bodyHtml = bodyHtml
+          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\*(.+?)\*/g, '<em>$1</em>')
+          .replace(/^## (.+)$/gm, '<h4 style="margin:1rem 0 .5rem;">$1</h4>');
+        bodyDiv.innerHTML = bodyHtml;
+        card.appendChild(bodyDiv);
         var meta = document.createElement('p'); meta.className = 'muted text-sm mt-3';
         meta.textContent = fmt(post.at);
-        card.appendChild(body); card.appendChild(meta);
+        card.appendChild(meta);
         if (isOwner()){
           var del = document.createElement('button'); del.type = 'button'; del.textContent = 'Delete';
           del.className = 'mt-3 text-sm font-semibold underline';
@@ -1270,9 +1367,11 @@
     postForm.addEventListener('submit', function(event){
       event.preventDefault();
       if (!isOwner()) return;
-      var text = postText.value.trim(); if (!text) return;
-      posts.push({ text: text, at: new Date().toISOString() }); save(POSTS_KEY, posts);
-      postText.value = ''; renderPosts();
+      var title = postTitle.value.trim();
+      var body = postBody.value.trim();
+      if (!title && !body) return;
+      posts.push({ title: title, body: body, at: new Date().toISOString() }); save(POSTS_KEY, posts);
+      postTitle.value = ''; postBody.value = ''; renderPosts();
     });
     renderAuth();
   }
