@@ -1283,39 +1283,133 @@
         var p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Nothing posted yet.';
         reflectionPosts.appendChild(p); return;
       }
+      var editingIdx = -1; // track which post is being edited
       posts.slice().reverse().forEach(function(post, idx){
         var realIdx = posts.length - 1 - idx;
         var card = document.createElement('article'); card.className = 'surface rounded-2xl p-6';
-        if (post.title){
-          var titleEl = document.createElement('h3'); titleEl.className = 'font-display font-bold text-xl';
-          titleEl.textContent = post.title;
-          card.appendChild(titleEl);
-        }
-        var bodyDiv = document.createElement('div'); bodyDiv.className = 'mt-3 leading-relaxed';
-        bodyDiv.style.whiteSpace = 'pre-wrap';
-        // Render body with image placeholders replaced
-        var bodyHtml = post.body || '';
-        // Replace image markdown with actual images
-        bodyHtml = bodyHtml.replace(/!\$\(([^)]+)\)/g, function(match, imgId){
-          var src = storedImages[imgId];
-          if (src) return '<img src="' + src + '" alt="Reflection image" style="max-width:100%;height:auto;border-radius:.5rem;margin:.5rem 0;display:block;">';
-          return match;
-        });
-        // Simple markdown: **bold**, *italic*, ## heading
-        bodyHtml = bodyHtml
-          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-          .replace(/\*(.+?)\*/g, '<em>$1</em>')
-          .replace(/^## (.+)$/gm, '<h4 style="margin:1rem 0 .5rem;">$1</h4>');
-        bodyDiv.innerHTML = bodyHtml;
-        card.appendChild(bodyDiv);
-        var meta = document.createElement('p'); meta.className = 'muted text-sm mt-3';
-        meta.textContent = fmt(post.at);
-        card.appendChild(meta);
-        if (isOwner()){
-          var del = document.createElement('button'); del.type = 'button'; del.textContent = 'Delete';
-          del.className = 'mt-3 text-sm font-semibold underline';
-          del.addEventListener('click', function(){ posts.splice(realIdx, 1); save(POSTS_KEY, posts); renderPosts(); });
-          card.appendChild(del);
+        if (editingIdx === realIdx){
+          // EDIT MODE
+          var titleInput = document.createElement('input');
+          titleInput.type = 'text';
+          titleInput.value = post.title || '';
+          titleInput.placeholder = 'Reflection title...';
+          titleInput.style.cssText = 'width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#cbd5e1);background:var(--bg);color:var(--text);font-size:1.25rem;font-weight:bold;margin-bottom:.75rem;';
+          card.appendChild(titleInput);
+          var bodyTextarea = document.createElement('textarea');
+          bodyTextarea.value = post.body || '';
+          bodyTextarea.placeholder = 'Write your reflection...';
+          bodyTextarea.rows = 8;
+          bodyTextarea.style.cssText = 'width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#cbd5e1);background:var(--bg);color:var(--text);font-family:inherit;font-size:1rem;';
+          card.appendChild(bodyTextarea);
+          // Image upload in edit mode
+          var imgInput = document.createElement('input');
+          imgInput.type = 'file'; imgInput.accept = 'image/*'; imgInput.hidden = true;
+          var addImgBtn = document.createElement('button');
+          addImgBtn.type = 'button'; addImgBtn.textContent = '+ Add Image';
+          addImgBtn.style.cssText = 'margin:.5rem 0;padding:.5rem 1rem;border-radius:.5rem;border:1px dashed var(--line);background:var(--bg);color:var(--text);cursor:pointer;';
+          addImgBtn.addEventListener('click', function(){ imgInput.click(); });
+          imgInput.addEventListener('change', function(e){
+            var file = e.target.files[0];
+            if (!file || !file.type.startsWith('image/') || file.size > 5*1024*1024) return;
+            var reader = new FileReader();
+            reader.onload = function(ev){
+              var imgId = 'img_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+              storedImages[imgId] = ev.target.result;
+              save(IMAGES_KEY, storedImages);
+              var start = bodyTextarea.selectionStart;
+              var end = bodyTextarea.selectionEnd;
+              var md = '![](' + imgId + ')';
+              bodyTextarea.value = bodyTextarea.value.substring(0, start) + md + bodyTextarea.value.substring(end);
+              bodyTextarea.focus();
+            };
+            reader.readAsDataURL(file);
+            imgInput.value = '';
+          });
+          var toolbarDiv = document.createElement('div');
+          toolbarDiv.className = 'toolbar flex gap-1 mb-1 p-1 border border-theme rounded';
+          toolbarDiv.style.cssText = 'background:var(--surface);';
+          ['bold','italic','heading'].forEach(function(action){
+            var btn = document.createElement('button');
+            btn.type = 'button'; btn.setAttribute('data-action', action);
+            btn.textContent = action === 'bold' ? 'B' : (action === 'italic' ? 'I' : 'H');
+            btn.title = action.charAt(0).toUpperCase() + action.slice(1);
+            btn.style.cssText = 'px-2 py-1 text-xs rounded hover:bg-theme';
+            toolbarDiv.appendChild(btn);
+          });
+          toolbarDiv.addEventListener('click', function(e){
+            var btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            var action = btn.getAttribute('data-action');
+            var start = bodyTextarea.selectionStart;
+            var end = bodyTextarea.selectionEnd;
+            var text = bodyTextarea.value;
+            var insert = action === 'bold' ? '**' + (text.substring(start,end) || 'bold text') + '**' :
+                         action === 'italic' ? '*' + (text.substring(start,end) || 'italic text') + '*' :
+                         '## ' + (text.substring(start,end) || 'Heading');
+            bodyTextarea.value = text.substring(0, start) + insert + text.substring(end);
+            bodyTextarea.focus();
+          });
+          card.appendChild(toolbarDiv);
+          card.appendChild(bodyTextarea);
+          card.appendChild(addImgBtn);
+          card.appendChild(imgInput);
+          var btnRow = document.createElement('div'); btnRow.style.cssText = 'margin-top:.75rem;display:flex;gap:.5rem;';
+          var saveBtn = document.createElement('button');
+          saveBtn.type = 'button'; saveBtn.textContent = 'Save';
+          saveBtn.style.cssText = 'background:#0f766e;color:#fff;border-radius:.75rem;padding:.7rem 1.25rem;font-weight:600;border:0;cursor:pointer;';
+          var cancelBtn = document.createElement('button');
+          cancelBtn.type = 'button'; cancelBtn.textContent = 'Cancel';
+          cancelBtn.style.cssText = 'background:var(--bg);color:var(--text);border-radius:.75rem;padding:.7rem 1.25rem;font-weight:600;border:1px solid var(--line);cursor:pointer;';
+          saveBtn.addEventListener('click', function(){
+            post.title = titleInput.value.trim();
+            post.body = bodyTextarea.value.trim();
+            save(POSTS_KEY, posts);
+            editingIdx = -1;
+            renderPosts();
+          });
+          cancelBtn.addEventListener('click', function(){
+            editingIdx = -1;
+            renderPosts();
+          });
+          btnRow.appendChild(saveBtn); btnRow.appendChild(cancelBtn);
+          card.appendChild(btnRow);
+        } else {
+          // VIEW MODE
+          if (post.title){
+            var titleEl = document.createElement('h3'); titleEl.className = 'font-display font-bold text-xl';
+            titleEl.textContent = post.title;
+            card.appendChild(titleEl);
+          }
+          var bodyDiv = document.createElement('div'); bodyDiv.className = 'mt-3 leading-relaxed';
+          bodyDiv.style.whiteSpace = 'pre-wrap';
+          var bodyHtml = post.body || '';
+          bodyHtml = bodyHtml.replace(/!\$\(([^)]+)\)/g, function(match, imgId){
+            var src = storedImages[imgId];
+            if (src) return '<img src="' + src + '" alt="Reflection image" style="max-width:100%;height:auto;border-radius:.5rem;margin:.5rem 0;display:block;">';
+            return match;
+          });
+          bodyHtml = bodyHtml
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.+?)\*/g, '<em>$1</em>')
+            .replace(/^## (.+)$/gm, '<h4 style="margin:1rem 0 .5rem;">$1</h4>');
+          bodyDiv.innerHTML = bodyHtml;
+          card.appendChild(bodyDiv);
+          var meta = document.createElement('p'); meta.className = 'muted text-sm mt-3';
+          meta.textContent = fmt(post.at);
+          card.appendChild(meta);
+          if (isOwner()){
+            var btnRow = document.createElement('div'); btnRow.style.cssText = 'margin-top:.75rem;display:flex;gap:.5rem;';
+            var editBtn = document.createElement('button');
+            editBtn.type = 'button'; editBtn.textContent = 'Edit';
+            editBtn.className = 'text-sm font-semibold underline';
+            editBtn.addEventListener('click', function(){ editingIdx = realIdx; renderPosts(); });
+            var del = document.createElement('button');
+            del.type = 'button'; del.textContent = 'Delete';
+            del.className = 'text-sm font-semibold underline';
+            del.addEventListener('click', function(){ posts.splice(realIdx, 1); save(POSTS_KEY, posts); renderPosts(); });
+            btnRow.appendChild(editBtn); btnRow.appendChild(del);
+            card.appendChild(btnRow);
+          }
         }
         reflectionPosts.appendChild(card);
       });
