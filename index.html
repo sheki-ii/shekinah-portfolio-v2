@@ -241,6 +241,31 @@
     #loginScreen button[type="submit"]:active { transform: translateY(0); }
     #loginError { color: #fca5a5; font-size: .875rem; margin-top: .5rem; }
 
+
+    /* EDIT MODE */
+    .edit-toast {
+      position: fixed; inset-inline: 50%; bottom: 1.2rem;
+      transform: translateX(-50%); z-index: 10000;
+      background: #263B5D; color: #fff; padding: .6rem 1.1rem;
+      border-radius: .6rem; font-size: .85rem; box-shadow: 0 10px 25px -5px rgba(0,0,0,.3);
+      opacity: 0; pointer-events: none; transition: opacity .3s;
+    }
+    .edit-toast.show { opacity: 1; }
+    .edit-highlight {
+      outline: 2px dashed rgba(38,59,93,.5); outline-offset: 2px;
+      border-radius: .3rem; background: rgba(38,59,93,.04);
+      cursor: text; position: relative;
+    }
+    .edit-highlight::after {
+      content: "✎"; position: absolute; top: -6px; right: -6px;
+      font-size: .65rem; background: #263B5D; color: #fff;
+      border-radius: 50%; width: 1rem; height: 1rem;
+      display: grid; place-items: center; line-height: 1;
+    }
+    button#editToggle.edit-active {
+      background: #263B5D; color: #fff !important;
+    }
+
   </style>
 </head>
 
@@ -294,6 +319,8 @@
           <i data-lucide="moon" class="w-5 h-5"></i>
         </button>
 
+        <button id="editToggle" type="button" class="w-auto px-3 h-10 rounded-xl surface flex items-center justify-center text-xs font-semibold" title="Edit page text">Edit</button>
+
         <button id="menuToggle"
           class="lg:hidden w-10 h-10 rounded-xl surface flex items-center justify-center"
           aria-label="Toggle navigation"
@@ -325,7 +352,7 @@
       <div class="max-w-7xl mx-auto px-5 lg:px-8 grid lg:grid-cols-2 gap-16 items-center relative z-10">
 
         <div class="reveal">
-          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-teal/30 bg-teal/10 text-teal text-xs font-bold tracking-wider mb-8">
+          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-teal/30 bg-teal/10 text-teal text-xs font-bold tracking-wider mb-8" data-edit-id="edit-hero-badge">
             <span class="w-2 h-2 bg-teal rounded-full animate-pulse"></span>
             BSED SCIENCE 1B
           </div>
@@ -334,12 +361,12 @@
             Learning • Discovery • Innovation
           </p>
 
-          <h1 class="font-display text-5xl md:text-6xl xl:text-7xl font-bold leading-[1.08] mb-7">
+          <h1 class="font-display text-5xl md:text-6xl xl:text-7xl font-bold leading-[1.08] mb-7" data-edit-id="edit-hero-h1">
             Inspiring minds through
             <span class="gradient-text">the power of science.</span>
           </h1>
 
-          <p class="text-lg muted leading-relaxed max-w-xl mb-9">
+          <p class="text-lg muted leading-relaxed max-w-xl mb-9" data-edit-id="edit-hero-desc">
             I'm <strong style="color:var(--text)">Shekinah Lei Dela Peña</strong>,
             a future secondary science educator passionate about making scientific
             knowledge meaningful, engaging, and accessible through inquiry-based
@@ -422,12 +449,12 @@
       <div class="max-w-7xl mx-auto px-5 lg:px-8">
 
         <div class="max-w-2xl mb-16 reveal">
-          <p class="text-teal uppercase tracking-[.2em] text-xs font-bold mb-4">01 / About Me</p>
-          <h2 class="font-display text-4xl md:text-5xl font-bold mb-5">
+          <p class="text-teal uppercase tracking-[.2em] text-xs font-bold mb-4" data-edit-id="edit-about-kicker">01 / About Me</p>
+          <h2 class="font-display text-4xl md:text-5xl font-bold mb-5" data-edit-id="edit-about-h2">
             A passion for science.
             <span class="gradient-text">A purpose in teaching.</span>
           </h2>
-          <p class="muted text-lg leading-relaxed">
+          <p class="muted text-lg leading-relaxed" data-edit-id="edit-about-intro">
             Building the foundation for a classroom where curiosity leads to discovery
             and every learner has the opportunity to understand the world.
           </p>
@@ -436,7 +463,7 @@
         <div class="grid lg:grid-cols-5 gap-12">
 
           <div class="lg:col-span-3 reveal">
-            <h3 class="font-display text-2xl font-bold mb-5">Who I Am</h3>
+            <h3 class="font-display text-2xl font-bold mb-5" data-edit-id="edit-about-who-h3">Who I Am</h3>
 
             <div class="space-y-5 muted leading-relaxed">
               <p>
@@ -462,14 +489,14 @@
             </div>
 
             <div class="mt-9">
-              <h3 class="font-display text-xl font-bold mb-4">My Academic Background</h3>
+              <h3 class="font-display text-xl font-bold mb-4" data-edit-id="edit-about-bg-h3">My Academic Background</h3>
 
               <div class="surface p-6 rounded-2xl flex gap-5">
                 <div class="w-12 h-12 rounded-xl bg-teal/10 text-teal flex items-center justify-center shrink-0">
                   <i data-lucide="graduation-cap" class="w-6 h-6"></i>
                 </div>
                 <div>
-                  <h4 class="font-bold text-lg">Bachelor of Secondary Education</h4>
+                  <h4 class="font-bold text-lg" data-edit-id="edit-about-degree">Bachelor of Secondary Education</h4>
                   <p class="text-teal font-semibold text-sm mt-1">Major in Science</p>
                   <p class="muted text-sm mt-2">University of Caloocan City (UCC)</p>
                   <p class="muted text-xs mt-2">Undergraduate Academic Program</p>
@@ -484,7 +511,7 @@
               <div class="w-12 h-12 bg-teal/10 text-teal rounded-xl flex items-center justify-center mb-5">
                 <i data-lucide="lightbulb" class="w-6 h-6"></i>
               </div>
-              <h3 class="font-display font-bold text-xl mb-3">Teaching Philosophy</h3>
+              <h3 class="font-display font-bold text-xl mb-3" data-edit-id="edit-phil-h3">Teaching Philosophy</h3>
               <p class="muted text-sm leading-relaxed">
                 I believe meaningful education begins with curiosity. Students
                 learn science best when they actively investigate, collaborate,
@@ -496,7 +523,7 @@
               <div class="w-12 h-12 bg-sky-400/10 text-sky-500 rounded-xl flex items-center justify-center mb-5">
                 <i data-lucide="microscope" class="w-6 h-6"></i>
               </div>
-              <h3 class="font-display font-bold text-xl mb-3">Research Orientation</h3>
+              <h3 class="font-display font-bold text-xl mb-3" data-edit-id="edit-research-h3">Research Orientation</h3>
               <p class="muted text-sm leading-relaxed">
                 I value evidence-based thinking, academic inquiry, and the use
                 of research to understand educational challenges and improve
@@ -508,7 +535,7 @@
               <div class="w-12 h-12 bg-violet-400/10 text-violet-500 rounded-xl flex items-center justify-center mb-5">
                 <i data-lucide="users" class="w-6 h-6"></i>
               </div>
-              <h3 class="font-display font-bold text-xl mb-3">Student-Centered Learning</h3>
+              <h3 class="font-display font-bold text-xl mb-3" data-edit-id="edit-student-h3">Student-Centered Learning</h3>
               <p class="muted text-sm leading-relaxed">
                 I aim to support different learning needs through inclusive
                 activities, clear explanations, meaningful assessment, and
@@ -526,9 +553,9 @@
     <section id="reflections" class="py-28">
       <div class="max-w-7xl mx-auto px-5 lg:px-8">
         <div class="max-w-2xl mb-4">
-          <p class="text-teal uppercase tracking-[.2em] text-xs font-bold mb-4">Topic Reflections</p>
-          <h2 class="font-display text-4xl md:text-5xl font-bold mb-5">Topic <span class="gradient-text">Reflections</span></h2>
-          <p class="muted text-lg">Reflections posted by the site owner will appear here.</p>
+          <p class="text-teal uppercase tracking-[.2em] text-xs font-bold mb-4" data-edit-id="edit-ref-kicker">Topic Reflections</p>
+          <h2 class="font-display text-4xl md:text-5xl font-bold mb-5" data-edit-id="edit-ref-h2">Topic <span class="gradient-text">Reflections</span></h2>
+          <p class="muted text-lg" data-edit-id="edit-ref-desc">Reflections posted by the site owner will appear here.</p>
         </div>
   <div id="postWrap" hidden class="surface rounded-2xl p-6 mt-8">
     <form id="postForm">
@@ -556,14 +583,14 @@
         <div class="grid lg:grid-cols-2 gap-16">
 
           <div class="reveal">
-            <p class="text-teal uppercase tracking-[.2em] text-xs font-bold mb-4">04 / Get In Touch</p>
+            <p class="text-teal uppercase tracking-[.2em] text-xs font-bold mb-4" data-edit-id="edit-contact-kicker">04 / Get In Touch</p>
 
-            <h2 class="font-display text-4xl md:text-5xl font-bold mb-6">
+            <h2 class="font-display text-4xl md:text-5xl font-bold mb-6" data-edit-id="edit-contact-h2">
               Let's connect through
               <span class="gradient-text">education.</span>
             </h2>
 
-            <p class="muted leading-relaxed text-lg mb-10 max-w-lg">
+            <p class="muted leading-relaxed text-lg mb-10 max-w-lg" data-edit-id="edit-contact-desc">
               I'm open to academic discussions, educational collaborations,
               teaching-related opportunities, and conversations about science
               education and research.
@@ -713,9 +740,9 @@
       <div class="flex flex-col md:flex-row justify-between gap-8 items-start md:items-center">
 
         <div>
-          <div class="font-display text-xl font-bold">Shekinah Lei Dela Peña</div>
-          <p class="text-slate-400 text-sm mt-2">BSEd Science 1B</p>
-          <p class="text-slate-500 text-xs mt-2">University of Caloocan City | BSEd - Science</p>
+          <div class="font-display text-xl font-bold" data-edit-id="edit-footer-name">Shekinah Lei Dela Peña</div>
+          <p class="text-slate-400 text-sm mt-2" data-edit-id="edit-footer-sub">BSEd Science 1B</p>
+          <p class="text-slate-500 text-xs mt-2" data-edit-id="edit-footer-line2">University of Caloocan City | BSEd - Science</p>
         </div>
 
         <div class="flex flex-wrap gap-6 text-sm text-slate-300">
@@ -795,6 +822,8 @@
 
     </div>
   </div></div>
+  <div id="editToast" class="edit-toast" hidden>Changes saved (this device only)</div>
+
 
 
 
@@ -1250,6 +1279,55 @@
   }
 
   if (user) initApp();
+})();
+</script>
+
+<script>
+(function(){
+  var EDIT_KEY = 'portfolio_edit_';
+  var editMode = false;
+  var editBtn = document.getElementById('editToggle');
+  var toast = document.getElementById('editToast');
+  var elems = document.querySelectorAll('[data-edit-id]');
+
+  function loadEdits(){
+    elems.forEach(function(el){
+      var id = el.getAttribute('data-edit-id');
+      var saved = localStorage.getItem(EDIT_KEY + id);
+      if (saved !== null && saved !== '') el.textContent = saved;
+    });
+  }
+  function saveEdit(el){
+    var id = el.getAttribute('data-edit-id');
+    localStorage.setItem(EDIT_KEY + id, el.textContent);
+    if (toast){
+      toast.hidden = false;
+      toast.classList.add('show');
+      setTimeout(function(){
+        toast.classList.remove('show');
+        setTimeout(function(){ toast.hidden = true; }, 300);
+      }, 1200);
+    }
+  }
+  function setEditMode(on){
+    editMode = on;
+    editBtn.classList.toggle('edit-active', on);
+    editBtn.title = on ? 'Exit edit mode' : 'Edit page text';
+    elems.forEach(function(el){
+      el.contentEditable = on ? 'plaintext-only' : 'false';
+      el.classList.toggle('edit-highlight', on);
+    });
+    if (!on){
+      elems.forEach(saveEdit);
+    }
+  }
+  editBtn.addEventListener('click', function(){ setEditMode(!editMode); });
+  document.addEventListener('blur', function(e){
+    if (editMode && e.target.getAttribute && e.target.getAttribute('data-edit-id')){
+      saveEdit(e.target);
+    }
+  }, true);
+  loadEdits();
 })();
 </script>
 </body>
