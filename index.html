@@ -1136,11 +1136,22 @@ function bodyToHtml(body){
   h = h.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>").replace(/^## (.+)$/gm, '<h4 style="margin:1rem 0 .5rem;">$1</h4>');
   return h;
 }
+let postsSource = "local";
+
 async function loadPosts(){
+  let remote = undefined;
   if (FBOK){
-    try { const snap = await get(dbRef(db, "posts")); postsAll = snap.val() ? Object.values(snap.val()) : []; }
-    catch(e){ postsAll = loadLS(POSTS_KEY, []); }
-  } else { postsAll = loadLS(POSTS_KEY, []); }
+    try { const snap = await get(dbRef(db, "posts")); remote = snap.val(); }
+    catch(e){ remote = undefined; }
+  }
+  const local = loadLS(POSTS_KEY, []);
+  if (FBOK && remote && Object.keys(remote).length > 0){
+    postsSource = "firebase";
+    postsAll = Object.entries(remote).map(([k, v]) => ({ ...(v || {}), _key: k }));
+  } else {
+    postsSource = "local";
+    postsAll = (Array.isArray(local) ? local : []).map(p => ({ ...(p || {}), _key: null }));
+  }
   if (!Array.isArray(postsAll)) postsAll = [];
 }
 function renderPosts(){
@@ -1188,13 +1199,27 @@ function renderPosts(){
       const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Cancel";
       cancel.style.cssText = "background:var(--bg);color:var(--text);border-radius:.75rem;padding:.7rem 1.25rem;font-weight:600;border:1px solid var(--line);cursor:pointer;";
       save.addEventListener("click", async () => {
-        post.title = ti.value.trim(); post.body = ta.value.trim(); post.at = new Date().toISOString();
+        post.title = ti.value.trim(); post.body = ta.value.trim();
+        if (!post.title && !post.body){
+          alert("Please add a title or a message before saving.");
+          editingGlobal = -1; renderPosts();
+          return;
+        }
+        post.at = new Date().toISOString();
         try {
-          if (FBOK){ const snap = await get(dbRef(db, "posts")); const all = snap.val() ? Object.values(snap.val()) : [];
-            const key = Object.keys((snap.val()||{})[realIdx] || {})[0];
-            if (key) await set(dbRef(db, "posts/" + key), post); }
-          else { const arr = loadLS(POSTS_KEY, []); arr[realIdx] = post; saveLS(POSTS_KEY, arr); }
-        } catch(err){ console.warn(err); }
+          if (postsSource === "firebase" && post._key){
+            await set(dbRef(db, "posts/" + post._key), post);
+          } else if (postsSource === "firebase"){
+            throw new Error("This post has no cloud key");
+          } else {
+            const arr = loadLS(POSTS_KEY, []); arr[realIdx] = post; saveLS(POSTS_KEY, arr);
+          }
+        } catch(err){
+          console.warn(err);
+          alert("Your edit could not be saved: " + (err && err.message ? err.message : "unknown error"));
+          editingGlobal = -1; await loadPosts(); renderPosts();
+          return;
+        }
         editingGlobal = -1;
         await loadPosts(); renderPosts();
       });
@@ -1210,11 +1235,20 @@ function renderPosts(){
         eb.addEventListener("click", () => { editingGlobal = realIdx; renderPosts(); });
         const del = document.createElement("button"); del.type = "button"; del.textContent = "Delete"; del.className = "text-sm font-semibold underline";
         del.addEventListener("click", async () => {
+          if (!confirm("Delete this reflection? This cannot be undone.")) return;
           try {
-            if (FBOK){ const snap = await get(dbRef(db, "posts")); const all = snap.val() ? Object.values(snap.val()) : [];
-              const key = Object.keys((snap.val()||{})[realIdx] || {})[0]; if (key) await set(dbRef(db, "posts/" + key), null); }
-            else { const arr = loadLS(POSTS_KEY, []); arr.splice(realIdx, 1); saveLS(POSTS_KEY, arr); }
-          } catch(err){ console.warn(err); }
+            if (postsSource === "firebase" && post._key){
+              await set(dbRef(db, "posts/" + post._key), null);
+            } else if (postsSource === "firebase"){
+              throw new Error("This post has no cloud key");
+            } else {
+              const arr = loadLS(POSTS_KEY, []); arr.splice(realIdx, 1); saveLS(POSTS_KEY, arr);
+            }
+          } catch(err){
+            console.warn(err);
+            alert("Could not delete the post: " + (err && err.message ? err.message : "unknown error"));
+            return;
+          }
           await loadPosts(); renderPosts();
         });
         row.appendChild(eb); row.appendChild(del); card.appendChild(row);
@@ -1335,9 +1369,12 @@ if (postForm){
     if (!title && !body) return;
     const post = { title, body, author: OWNER_EMAIL, at: new Date().toISOString() };
     try {
-      if (FBOK) await push(dbRef(db, "posts"), post);
+      if (postsSource === "firebase") await push(dbRef(db, "posts"), post);
       else { const arr = loadLS(POSTS_KEY, []); arr.push(post); saveLS(POSTS_KEY, arr); }
-    } catch(err){ console.warn("post save failed", err); }
+    } catch(err){
+      console.warn("post save failed", err);
+      alert("Your post could not be saved: " + (err && err.message ? err.message : "unknown error"));
+    }
     await loadPosts(); renderPosts();
     postTitle.value = ""; postBody.value = "";
   });
@@ -1371,17 +1408,24 @@ if (toolbar && postBody){
 const allEditable = Array.from(document.querySelectorAll("[data-edit-id]"));
 let editMode = false;
 async function loadEdits(){
-  let map = {};
-  try { if (FBOK) { const snap = await get(dbRef(db, "edits")); map = snap.val() || {}; } } catch(e){}
-  if (!FBOK || Object.keys(map).length === 0) map = loadLS(EDIT_KEY, {});
+  let local = {};
+  try { const l = loadLS(EDIT_KEY, {}); if (l && typeof l === "object") local = l; } catch(e){}
+  let remote = {};
+  try { if (FBOK) { const snap = await get(dbRef(db, "edits")); const v = snap.val(); if (v && typeof v === "object") remote = v; } } catch(e){}
+  const map = { ...local, ...remote };
   allEditable.forEach(el => { const id = el.getAttribute("data-edit-id"); if (id && map[id]) el.textContent = map[id]; });
 }
 async function saveEdit(el){
   const id = el.getAttribute("data-edit-id"); if (!id) return;
   const txt = el.textContent;
-  try { if (FBOK) await set(dbRef(db, "edits/" + id), txt); } catch(e){}
   const m = loadLS(EDIT_KEY, {}); if (m && typeof m === "object"){ m[id] = txt; saveLS(EDIT_KEY, m); }
-  if (toast){ toast.hidden = false; toast.classList.add("show"); setTimeout(() => { toast.classList.remove("show"); setTimeout(() => toast.hidden = true, 300); }, 1200); }
+  let cloudOK = false;
+  try { if (FBOK){ await set(dbRef(db, "edits/" + id), txt); cloudOK = true; } } catch(e){ cloudOK = false; }
+  if (toast){
+    toast.textContent = cloudOK ? "Changes saved" : "Saved on this device (cloud sync unavailable)";
+    toast.hidden = false; toast.classList.add("show");
+    setTimeout(() => { toast.classList.remove("show"); setTimeout(() => toast.hidden = true, 300); }, 1800);
+  }
 }
 function setEditMode(on){
   editMode = on;
