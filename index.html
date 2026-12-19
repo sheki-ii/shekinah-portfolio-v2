@@ -1142,14 +1142,14 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
 
 const OWNER_EMAIL = "shekinahleid@gmail.com";
 const firebaseConfig = {
-  apiKey: "AIzaSyDl0RyGfLETtYVGAfXTonRwrezEoSOuhEg",
-  authDomain: "sheki-s-enviscie-reflection.firebaseapp.com",
-  databaseURL: "https://sheki-s-enviscie-reflection-default-rtdb.firebaseio.com",
-  projectId: "sheki-s-enviscie-reflection",
-  storageBucket: "sheki-s-enviscie-reflection.firebasestorage.app",
-  messagingSenderId: "634139159190",
-  appId: "1:634139159190:web:621b5531dfe03e779630b7",
-  measurementId: "G-6FJ4M7KZTH"
+  apiKey: "AIzaSyBYSXUDF0Ysz4N4MSRN4DRk51512csHRwM",
+  authDomain: "sheki-s-enviscie-reflections.firebaseapp.com",
+  databaseURL: "https://sheki-s-enviscie-reflections-default-rtdb.firebaseio.com",
+  projectId: "sheki-s-enviscie-reflections",
+  storageBucket: "sheki-s-enviscie-reflections.firebasestorage.app",
+  messagingSenderId: "87268869239",
+  appId: "1:87268869239:web:8406491c4b6b22e3933272",
+  measurementId: "G-6BY99NGBN0"
 };
 
 const USER_KEY = "topic_reflections_user";
@@ -1253,15 +1253,17 @@ async function renderVisits(){
 
 // ---- images ----
 async function uploadImage(file){
-  if (FBOK){
-    try {
-      const id = "img_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6);
-      const r = sref(storage, "images/" + id);
-      await uploadBytes(r, file);
-      return await getDownloadURL(r);
-    } catch(e){ console.warn("upload failed, fallback", e); }
+  if (!FBOK) return null;
+  try {
+    const id = "img_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6);
+    const r = sref(storage, "images/" + id);
+    await uploadBytes(r, file);
+    return await getDownloadURL(r);
+  } catch(e){
+    console.warn("upload failed", e);
+    alert("Image uploads aren't available yet. Firebase Storage needs the paid Blaze plan (it does include a free quota). For now you can post text only — tell me if you want to set up Storage and I'll switch it back on.");
+    return null;
   }
-  return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
 }
 
 // ---- posts ----
@@ -1297,6 +1299,7 @@ function renderPosts(){
       imgIn.addEventListener("change", async (e) => {
         const file = e.target.files[0]; if (!file || !file.type.startsWith("image/") || file.size > 5*1024*1024) return;
         const url = await uploadImage(file);
+        if (!url) { imgIn.value = ""; return; }
         const s = ta.selectionStart, en = ta.selectionEnd;
         ta.value = ta.value.substring(0,s) + "![]( " + url + " )" + ta.value.substring(en);
         ta.focus(); imgIn.value = "";
@@ -1465,6 +1468,7 @@ if (imageInput){
     if (!file.type.startsWith("image/")) { alert("Please select an image file"); return; }
     if (file.size > 5*1024*1024) { alert("Image too large (max 5MB)"); return; }
     const url = await uploadImage(file);
+    if (!url) { imageInput.value = ""; return; }
     const s = postBody.selectionStart, en = postBody.selectionEnd;
     postBody.value = postBody.value.substring(0,s) + "![]( " + url + " )" + postBody.value.substring(en);
     postBody.focus(); imageInput.value = "";
