@@ -280,6 +280,8 @@
       Please enter your email to continue.</p>
       <form id="loginForm" novalidate>
         <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email" required>
+        <input type="password" id="loginPassword" placeholder="Owner password" autocomplete="current-password" hidden>
+        <p id="loginHint" hidden class="text-xs" style="color:#fca5a5;margin:-.5rem 0 0;">Sign in as owner with email + password to edit posts and page text.</p>
         <button type="submit" data-edit-id="edit-auto-2">Continue</button>
       </form>
       <p id="loginError" hidden>Please enter a valid email address.</p>
@@ -1132,408 +1134,407 @@
 
   </script>
 
-<script>
-(function(){
-  var OWNER = 'shekinahleid@gmail.com';
-  var USER_KEY = 'topic_reflections_user', VISITS_KEY = 'topic_reflections_visits', POSTS_KEY = 'topic_reflections_posts', IMAGES_KEY = 'topic_reflections_images';
-  function load(k, d){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } }
-  function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
-  function emailVisit(email){
-    if (email === OWNER) return;
-    try {
-      fetch('https://formsubmit.co/ajax/' + OWNER, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({
-          email: email,
-          _subject: 'New portfolio visit sign-in',
-          _template: 'table',
-          message: 'Visitor signed in: ' + email + ' | Page: ' + window.location.href + ' | Time: ' + new Date().toISOString()
-        })
-      }).catch(function(){});
-    } catch(e){}
-  }
-  var user = load(USER_KEY, '') || '';
-  var visits = load(VISITS_KEY, []);
-  var posts = load(POSTS_KEY, []);
-  var storedImages = load(IMAGES_KEY, {});
-  if (!Array.isArray(visits)) visits = [];
-  if (!Array.isArray(posts)) posts = [];
-  if (!storedImages || typeof storedImages !== 'object') storedImages = {};
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getDatabase, ref as dbRef, get, push, set } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+import { getStorage, ref as sref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-  var loginScreen = document.getElementById('loginScreen');
-  var appContent = document.getElementById('appContent');
-  var loginForm = document.getElementById('loginForm');
-  var loginEmail = document.getElementById('loginEmail');
-  var loginError = document.getElementById('loginError');
+const OWNER_EMAIL = "shekinahleid@gmail.com";
+const firebaseConfig = {
+  apiKey: "AIzaSyDl0RyGfLETtYVGAfXTonRwrezEoSOuhEg",
+  authDomain: "sheki-s-enviscie-reflection.firebaseapp.com",
+  databaseURL: "https://sheki-s-enviscie-reflection-default-rtdb.firebaseio.com",
+  projectId: "sheki-s-enviscie-reflection",
+  storageBucket: "sheki-s-enviscie-reflection.firebasestorage.app",
+  messagingSenderId: "634139159190",
+  appId: "1:634139159190:web:621b5531dfe03e779630b7",
+  measurementId: "G-6FJ4M7KZTH"
+};
 
-  function showApp(){
-    if (loginScreen) loginScreen.classList.add('hidden');
-    if (appContent) appContent.hidden = false;
-  }
-  function showLogin(){
-    if (loginScreen) loginScreen.classList.remove('hidden');
-    if (appContent) appContent.hidden = true;
-  }
+const USER_KEY = "topic_reflections_user";
+const VISITS_KEY = "topic_reflections_visits";
+const POSTS_KEY = "topic_reflections_posts";
+const IMAGES_KEY = "topic_reflections_images";
+const EDIT_KEY = "portfolio_edit_";
 
-  if (user){
-    showApp();
-  } else {
-    showLogin();
-  }
+function loadLS(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } }
+function saveLS(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 
-  if (loginForm && loginEmail){
-    loginForm.addEventListener('submit', function(e){
-      e.preventDefault();
-      var email = loginEmail.value.trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-        loginError.hidden = false;
-        loginEmail.focus();
-        return;
-      }
-      loginError.hidden = true;
-      user = email;
-      save(USER_KEY, user);
-      visits.push({ email: email, at: new Date().toISOString() });
-      save(VISITS_KEY, visits);
-      emailVisit(email);
-      loginEmail.value = '';
-      showApp();
-      initApp();
-    });
-  }
+let app = null, db = null, storage = null, auth = null, FBOK = false;
+try {
+  app = initializeApp(firebaseConfig);
+  db = getDatabase(app);
+  storage = getStorage(app);
+  auth = getAuth(app);
+  FBOK = true;
+} catch(e) { console.warn("Firebase init failed, using localStorage fallback:", e); }
 
-  var authBtn = document.getElementById('authBtn'), authModal = document.getElementById('authModal'),
-      authForm = document.getElementById('authForm'), authEmail = document.getElementById('authEmail'),
-      authError = document.getElementById('authError'), authFormWrap = document.getElementById('authFormWrap'),
-      signedBox = document.getElementById('signedBox'), authUserLabel = document.getElementById('authUserLabel'),
-      signOutBtn = document.getElementById('signOutBtn'), authClose = document.getElementById('authClose'),
-      postWrap = document.getElementById('postWrap'), postForm = document.getElementById('postForm'),
-      postTitle = document.getElementById('postTitle'), postBody = document.getElementById('postBody'),
-      imageInput = document.getElementById('imageInput'), postHint = document.getElementById('postHint'),
-      reflectionPosts = document.getElementById('reflectionPosts'), visitsWrap = document.getElementById('visitsWrap'),
-      visitsList = document.getElementById('visitsList');
+let ownerSignedIn = false;
+let currentEmail = "";
 
-  function initApp(){
-    if (!authBtn || !authModal || !reflectionPosts) return;
-    function isOwner(){ return user === OWNER; }
-    function fmt(iso){ try { return new Date(iso).toLocaleString(); } catch(e){ return String(iso); } }
-    
-    // Toolbar actions
-    var toolbar = document.querySelector('.toolbar');
-    if (toolbar && postBody){
-      toolbar.addEventListener('click', function(e){
-        var btn = e.target.closest('button[data-action]');
-        if (!btn) return;
-        var action = btn.getAttribute('data-action');
-        var start = postBody.selectionStart;
-        var end = postBody.selectionEnd;
-        var text = postBody.value;
-        var before = text.substring(0, start);
-        var selected = text.substring(start, end);
-        var after = text.substring(end);
-        var insert = '';
-        if (action === 'bold'){
-          insert = '**' + (selected || 'bold text') + '**';
-        } else if (action === 'italic'){
-          insert = '*' + (selected || 'italic text') + '*';
-        } else if (action === 'heading'){
-          insert = '## ' + (selected || 'Heading');
-        } else if (action === 'image'){
-          imageInput.click();
-          return;
-        }
-        postBody.value = before + insert + after;
-        postBody.focus();
-        postBody.setSelectionRange(start + insert.length, start + insert.length);
-      });
-    }
-    if (imageInput){
-      imageInput.addEventListener('change', function(e){
-        var file = e.target.files[0];
-        if (!file) return;
-        if (!file.type.startsWith('image/')){
-          alert('Please select an image file');
-          return;
-        }
-        if (file.size > 5 * 1024 * 1024){
-          alert('Image too large (max 5MB)');
-          return;
-        }
-        var reader = new FileReader();
-        reader.onload = function(ev){
-          var dataUrl = ev.target.result;
-          var imgId = 'img_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-          storedImages[imgId] = dataUrl;
-          save(IMAGES_KEY, storedImages);
-          var markdown = '![](' + imgId + ')';
-          var start = postBody.selectionStart;
-          var end = postBody.selectionEnd;
-          postBody.value = postBody.value.substring(0, start) + markdown + postBody.value.substring(end);
-          postBody.focus();
-        };
-        reader.readAsDataURL(file);
-        imageInput.value = '';
-      });
-    }
+// ---- DOM ----
+const loginScreen = document.getElementById("loginScreen");
+const appContent = document.getElementById("appContent");
+const loginForm = document.getElementById("loginForm");
+const loginEmail = document.getElementById("loginEmail");
+const loginPassword = document.getElementById("loginPassword");
+const loginHint = document.getElementById("loginHint");
+const loginError = document.getElementById("loginError");
+const authBtn = document.getElementById("authBtn");
+const authModal = document.getElementById("authModal");
+const authForm = document.getElementById("authForm");
+const authEmail = document.getElementById("authEmail");
+const authPassword = document.getElementById("authPassword");
+const authError = document.getElementById("authError");
+const authFormWrap = document.getElementById("authFormWrap");
+const signedBox = document.getElementById("signedBox");
+const authUserLabel = document.getElementById("authUserLabel");
+const signOutBtn = document.getElementById("signOutBtn");
+const authClose = document.getElementById("authClose");
+const postWrap = document.getElementById("postWrap");
+const postForm = document.getElementById("postForm");
+const postTitle = document.getElementById("postTitle");
+const postBody = document.getElementById("postBody");
+const imageInput = document.getElementById("imageInput");
+const postHint = document.getElementById("postHint");
+const reflectionPosts = document.getElementById("reflectionPosts");
+const visitsWrap = document.getElementById("visitsWrap");
+const visitsList = document.getElementById("visitsList");
+const editBtn = document.getElementById("editToggle");
+const toast = document.getElementById("editToast");
 
-    function renderPosts(){
-      reflectionPosts.innerHTML = '';
-      if (!posts.length){
-        var p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Nothing posted yet.';
-        reflectionPosts.appendChild(p); return;
-      }
-      var editingIdx = -1; // track which post is being edited
-      posts.slice().reverse().forEach(function(post, idx){
-        var realIdx = posts.length - 1 - idx;
-        var card = document.createElement('article'); card.className = 'surface rounded-2xl p-6';
-        if (editingIdx === realIdx){
-          // EDIT MODE
-          var titleInput = document.createElement('input');
-          titleInput.type = 'text';
-          titleInput.value = post.title || '';
-          titleInput.placeholder = 'Reflection title...';
-          titleInput.style.cssText = 'width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#cbd5e1);background:var(--bg);color:var(--text);font-size:1.25rem;font-weight:bold;margin-bottom:.75rem;';
-          card.appendChild(titleInput);
-          var bodyTextarea = document.createElement('textarea');
-          bodyTextarea.value = post.body || '';
-          bodyTextarea.placeholder = 'Write your reflection...';
-          bodyTextarea.rows = 8;
-          bodyTextarea.style.cssText = 'width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#cbd5e1);background:var(--bg);color:var(--text);font-family:inherit;font-size:1rem;';
-          card.appendChild(bodyTextarea);
-          // Image upload in edit mode
-          var imgInput = document.createElement('input');
-          imgInput.type = 'file'; imgInput.accept = 'image/*'; imgInput.hidden = true;
-          var addImgBtn = document.createElement('button');
-          addImgBtn.type = 'button'; addImgBtn.textContent = '+ Add Image';
-          addImgBtn.style.cssText = 'margin:.5rem 0;padding:.5rem 1rem;border-radius:.5rem;border:1px dashed var(--line);background:var(--bg);color:var(--text);cursor:pointer;';
-          addImgBtn.addEventListener('click', function(){ imgInput.click(); });
-          imgInput.addEventListener('change', function(e){
-            var file = e.target.files[0];
-            if (!file || !file.type.startsWith('image/') || file.size > 5*1024*1024) return;
-            var reader = new FileReader();
-            reader.onload = function(ev){
-              var imgId = 'img_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-              storedImages[imgId] = ev.target.result;
-              save(IMAGES_KEY, storedImages);
-              var start = bodyTextarea.selectionStart;
-              var end = bodyTextarea.selectionEnd;
-              var md = '![](' + imgId + ')';
-              bodyTextarea.value = bodyTextarea.value.substring(0, start) + md + bodyTextarea.value.substring(end);
-              bodyTextarea.focus();
-            };
-            reader.readAsDataURL(file);
-            imgInput.value = '';
-          });
-          var toolbarDiv = document.createElement('div');
-          toolbarDiv.className = 'toolbar flex gap-1 mb-1 p-1 border border-theme rounded';
-          toolbarDiv.style.cssText = 'background:var(--surface);';
-          ['bold','italic','heading'].forEach(function(action){
-            var btn = document.createElement('button');
-            btn.type = 'button'; btn.setAttribute('data-action', action);
-            btn.textContent = action === 'bold' ? 'B' : (action === 'italic' ? 'I' : 'H');
-            btn.title = action.charAt(0).toUpperCase() + action.slice(1);
-            btn.style.cssText = 'px-2 py-1 text-xs rounded hover:bg-theme';
-            toolbarDiv.appendChild(btn);
-          });
-          toolbarDiv.addEventListener('click', function(e){
-            var btn = e.target.closest('button[data-action]');
-            if (!btn) return;
-            var action = btn.getAttribute('data-action');
-            var start = bodyTextarea.selectionStart;
-            var end = bodyTextarea.selectionEnd;
-            var text = bodyTextarea.value;
-            var insert = action === 'bold' ? '**' + (text.substring(start,end) || 'bold text') + '**' :
-                         action === 'italic' ? '*' + (text.substring(start,end) || 'italic text') + '*' :
-                         '## ' + (text.substring(start,end) || 'Heading');
-            bodyTextarea.value = text.substring(0, start) + insert + text.substring(end);
-            bodyTextarea.focus();
-          });
-          card.appendChild(toolbarDiv);
-          card.appendChild(bodyTextarea);
-          card.appendChild(addImgBtn);
-          card.appendChild(imgInput);
-          var btnRow = document.createElement('div'); btnRow.style.cssText = 'margin-top:.75rem;display:flex;gap:.5rem;';
-          var saveBtn = document.createElement('button');
-          saveBtn.type = 'button'; saveBtn.textContent = 'Save';
-          saveBtn.style.cssText = 'background:#0f766e;color:#fff;border-radius:.75rem;padding:.7rem 1.25rem;font-weight:600;border:0;cursor:pointer;';
-          var cancelBtn = document.createElement('button');
-          cancelBtn.type = 'button'; cancelBtn.textContent = 'Cancel';
-          cancelBtn.style.cssText = 'background:var(--bg);color:var(--text);border-radius:.75rem;padding:.7rem 1.25rem;font-weight:600;border:1px solid var(--line);cursor:pointer;';
-          saveBtn.addEventListener('click', function(){
-            post.title = titleInput.value.trim();
-            post.body = bodyTextarea.value.trim();
-            save(POSTS_KEY, posts);
-            editingIdx = -1;
-            renderPosts();
-          });
-          cancelBtn.addEventListener('click', function(){
-            editingIdx = -1;
-            renderPosts();
-          });
-          btnRow.appendChild(saveBtn); btnRow.appendChild(cancelBtn);
-          card.appendChild(btnRow);
-        } else {
-          // VIEW MODE
-          if (post.title){
-            var titleEl = document.createElement('h3'); titleEl.className = 'font-display font-bold text-xl';
-            titleEl.textContent = post.title;
-            card.appendChild(titleEl);
-          }
-          var bodyDiv = document.createElement('div'); bodyDiv.className = 'mt-3 leading-relaxed';
-          bodyDiv.style.whiteSpace = 'pre-wrap';
-          var bodyHtml = post.body || '';
-          bodyHtml = bodyHtml.replace(/!\$\(([^)]+)\)/g, function(match, imgId){
-            var src = storedImages[imgId];
-            if (src) return '<img src="' + src + '" alt="Reflection image" style="max-width:100%;height:auto;border-radius:.5rem;margin:.5rem 0;display:block;">';
-            return match;
-          });
-          bodyHtml = bodyHtml
-            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-            .replace(/\*(.+?)\*/g, '<em>$1</em>')
-            .replace(/^## (.+)$/gm, '<h4 style="margin:1rem 0 .5rem;">$1</h4>');
-          bodyDiv.innerHTML = bodyHtml;
-          card.appendChild(bodyDiv);
-          var meta = document.createElement('p'); meta.className = 'muted text-sm mt-3';
-          meta.textContent = fmt(post.at);
-          card.appendChild(meta);
-          if (isOwner()){
-            var btnRow = document.createElement('div'); btnRow.style.cssText = 'margin-top:.75rem;display:flex;gap:.5rem;';
-            var editBtn = document.createElement('button');
-            editBtn.type = 'button'; editBtn.textContent = 'Edit';
-            editBtn.className = 'text-sm font-semibold underline';
-            editBtn.addEventListener('click', function(){ editingIdx = realIdx; renderPosts(); });
-            var del = document.createElement('button');
-            del.type = 'button'; del.textContent = 'Delete';
-            del.className = 'text-sm font-semibold underline';
-            del.addEventListener('click', function(){ posts.splice(realIdx, 1); save(POSTS_KEY, posts); renderPosts(); });
-            btnRow.appendChild(editBtn); btnRow.appendChild(del);
-            card.appendChild(btnRow);
-          }
-        }
-        reflectionPosts.appendChild(card);
-      });
-    }
-    function renderVisits(){
-      visitsList.innerHTML = '';
-      if (!visits.length){
-        var li = document.createElement('li'); li.textContent = 'No sign-ins recorded on this device yet.';
-        visitsList.appendChild(li); return;
-      }
-      visits.slice().reverse().forEach(function(v){
-        var li = document.createElement('li');
-        li.textContent = v.at ? (fmt(v.at) + ' \u2014 ' + v.email) : v.email;
-        visitsList.appendChild(li);
-      });
-    }
-    function renderAuth(){
-      authBtn.textContent = user ? user : 'Sign in';
-      authBtn.title = user ? ('Signed in as ' + user) : 'Sign in with your email';
-      signedBox.hidden = !user;
-      authFormWrap.hidden = !!user;
-      if (user) authUserLabel.textContent = user + (isOwner() ? ' (owner)' : '');
-      postWrap.hidden = !isOwner();
-      if (postHint) postHint.style.display = isOwner() ? 'none' : '';
-      visitsWrap.hidden = !isOwner();
-      if (isOwner()) renderVisits();
-      renderPosts();
-    }
-    function openModal(){ authModal.style.display = 'flex'; if (!user && authEmail) authEmail.focus(); }
-    function closeModal(){ authModal.style.display = 'none'; }
-    authBtn.addEventListener('click', openModal);
-    authClose.addEventListener('click', closeModal);
-    authModal.addEventListener('click', function(event){ if (event.target === authModal) closeModal(); });
-    authForm.addEventListener('submit', function(event){
-      event.preventDefault();
-      var email = authEmail.value.trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ authError.hidden = false; return; }
-      authError.hidden = true;
-      user = email; save(USER_KEY, user);
-      visits.push({ email: email, at: new Date().toISOString() }); save(VISITS_KEY, visits);
-      emailVisit(email);
-      authEmail.value = '';
-      renderAuth(); closeModal();
-    });
-    signOutBtn.addEventListener('click', function(){
-      user = ''; try { localStorage.removeItem(USER_KEY); } catch(e){}
-      renderAuth(); closeModal(); showLogin();
-    });
-    postForm.addEventListener('submit', function(event){
-      event.preventDefault();
-      if (!isOwner()) return;
-      var title = postTitle.value.trim();
-      var body = postBody.value.trim();
-      if (!title && !body) return;
-      posts.push({ title: title, body: body, at: new Date().toISOString() }); save(POSTS_KEY, posts);
-      postTitle.value = ''; postBody.value = ''; renderPosts();
-    });
-    renderAuth();
-  }
+const fmt = (iso) => { try { return new Date(iso).toLocaleString(); } catch(e){ return String(iso); } };
 
-  if (user) initApp();
-})();
-</script>
+// ---- state ----
+let postsAll = [];
+let editingGlobal = -1;
 
-<script>
-(function(){
-  var EDIT_KEY = 'portfolio_edit_';
-  var editMode = false;
-  var editBtn = document.getElementById('editToggle');
-  var toast = document.getElementById('editToast');
-  var elems = document.querySelectorAll('[data-edit-id]');
+function showApp(){ if (loginScreen) loginScreen.classList.add("hidden"); if (appContent) appContent.hidden = false; }
+function showLogin(){ if (loginScreen) loginScreen.classList.remove("hidden"); if (appContent) appContent.hidden = true; }
 
-  // Only keep elements that have direct text content (skip icon-only buttons/links)
-  var editableElems = [];
-  elems.forEach(function(el){
-    var txt = el.textContent.trim();
-    // Skip if empty
-    if (!txt) return;
-    // Skip if only contains an icon (data-lucide) or svg
-    var hasIcon = el.querySelector('[data-lucide], svg') !== null;
-    var onlyIcon = hasIcon && txt === '';
-    if (onlyIcon) return;
-    editableElems.push(el);
+// ---- visits ----
+async function addVisit(email){
+  const v = { email, at: new Date().toISOString() };
+  try {
+    if (FBOK) { await push(dbRef(db, "visits"), v); return; }
+  } catch(e){ console.warn("visit fb failed", e); }
+  const arr = loadLS(VISITS_KEY, []); if (!Array.isArray(arr)) arr = [];
+  arr.push(v); saveLS(VISITS_KEY, arr);
+}
+async function emailVisit(email){
+  if (email === OWNER_EMAIL) return;
+  try {
+    fetch("https://formsubmit.co/ajax/" + OWNER_EMAIL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ email, _subject: "New portfolio visit sign-in", _template: "table",
+        message: "Visitor signed in: " + email + " | " + location.href + " | " + new Date().toISOString() })
+    }).catch(function(){});
+  } catch(e){}
+}
+
+async function renderVisits(){
+  if (!visitsList) return;
+  let list = [];
+  try {
+    if (FBOK) { const snap = await get(dbRef(db, "visits")); list = snap.val() ? Object.values(snap.val()) : []; }
+    else { list = loadLS(VISITS_KEY, []); }
+  } catch(e){ list = loadLS(VISITS_KEY, []); }
+  visitsList.innerHTML = "";
+  if (!list.length){ const li = document.createElement("li"); li.textContent = "No sign-ins recorded yet."; visitsList.appendChild(li); return; }
+  list.sort((a,b)=> new Date(b.at||0) - new Date(a.at||0));
+  list.forEach(v => {
+    const li = document.createElement("li");
+    li.textContent = v.at ? (fmt(v.at) + " \u2014 " + v.email) : v.email;
+    visitsList.appendChild(li);
   });
+}
 
-  function loadEdits(){
-    editableElems.forEach(function(el){
-      var id = el.getAttribute('data-edit-id');
-      var saved = localStorage.getItem(EDIT_KEY + id);
-      if (saved !== null && saved !== '') el.textContent = saved;
+// ---- images ----
+async function uploadImage(file){
+  if (FBOK){
+    try {
+      const id = "img_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6);
+      const r = sref(storage, "images/" + id);
+      await uploadBytes(r, file);
+      return await getDownloadURL(r);
+    } catch(e){ console.warn("upload failed, fallback", e); }
+  }
+  return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
+}
+
+// ---- posts ----
+function bodyToHtml(body){
+  let h = body || "";
+  h = h.replace(/!\[\(([^)]+)\)/g, (m, u) => (u.startsWith("data:") || u.startsWith("http")) ? '<img src="' + u + '" alt="Reflection image" style="max-width:100%;height:auto;border-radius:.5rem;margin:.5rem 0;display:block;">' : m);
+  h = h.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>").replace(/^## (.+)$/gm, '<h4 style="margin:1rem 0 .5rem;">$1</h4>');
+  return h;
+}
+async function loadPosts(){
+  if (FBOK){
+    try { const snap = await get(dbRef(db, "posts")); postsAll = snap.val() ? Object.values(snap.val()) : []; }
+    catch(e){ postsAll = loadLS(POSTS_KEY, []); }
+  } else { postsAll = loadLS(POSTS_KEY, []); }
+  if (!Array.isArray(postsAll)) postsAll = [];
+}
+function renderPosts(){
+  if (!reflectionPosts) return;
+  reflectionPosts.innerHTML = "";
+  if (!postsAll.length){ const p = document.createElement("p"); p.className = "muted"; p.textContent = "Nothing posted yet."; reflectionPosts.appendChild(p); return; }
+  postsAll.slice().reverse().forEach((post, idx) => {
+    const realIdx = postsAll.length - 1 - idx;
+    const card = document.createElement("article"); card.className = "surface rounded-2xl p-6";
+    if (editingGlobal === realIdx){
+      const ti = document.createElement("input"); ti.type = "text"; ti.value = post.title || ""; ti.placeholder = "Reflection title...";
+      ti.style.cssText = "width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#cbd5e1);background:var(--bg);color:var(--text);font-size:1.25rem;font-weight:bold;margin-bottom:.75rem;";
+      const ta = document.createElement("textarea"); ta.value = post.body || ""; ta.placeholder = "Write your reflection..."; ta.rows = 8;
+      ta.style.cssText = "width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#cbd5e1);background:var(--bg);color:var(--text);font-family:inherit;font-size:1rem;";
+      const imgIn = document.createElement("input"); imgIn.type = "file"; imgIn.accept = "image/*"; imgIn.hidden = true;
+      const addImg = document.createElement("button"); addImg.type = "button"; addImg.textContent = "+ Add Image";
+      addImg.style.cssText = "margin:.5rem 0;padding:.5rem 1rem;border-radius:.5rem;border:1px dashed var(--line);background:var(--bg);color:var(--text);cursor:pointer;";
+      addImg.addEventListener("click", () => imgIn.click());
+      imgIn.addEventListener("change", async (e) => {
+        const file = e.target.files[0]; if (!file || !file.type.startsWith("image/") || file.size > 5*1024*1024) return;
+        const url = await uploadImage(file);
+        const s = ta.selectionStart, en = ta.selectionEnd;
+        ta.value = ta.value.substring(0,s) + "![]( " + url + " )" + ta.value.substring(en);
+        ta.focus(); imgIn.value = "";
+      });
+      const tb = document.createElement("div"); tb.className = "toolbar flex gap-1 mb-1 p-1 border border-theme rounded"; tb.style.cssText = "background:var(--surface);margin-bottom:.5rem;";
+      ["bold","italic","heading"].forEach(action => {
+        const b = document.createElement("button"); b.type = "button"; b.setAttribute("data-action", action);
+        b.textContent = action === "bold" ? "B" : (action === "italic" ? "I" : "H");
+        b.style.cssText = "padding:.25rem .5rem;border-radius:.25rem;border:1px solid var(--line);background:var(--bg);cursor:pointer;";
+        b.addEventListener("click", () => {
+          const s = ta.selectionStart, en = ta.selectionEnd, text = ta.value;
+          const ins = action === "bold" ? "**" + (text.substring(s,en) || "bold text") + "**"
+                    : action === "italic" ? "*" + (text.substring(s,en) || "italic text") + "*"
+                    : "## " + (text.substring(s,en) || "Heading");
+          ta.value = text.substring(0,s) + ins + text.substring(en); ta.focus();
+        });
+        tb.appendChild(b);
+      });
+      card.appendChild(ti); card.appendChild(tb); card.appendChild(ta); card.appendChild(addImg); card.appendChild(imgIn);
+      const row = document.createElement("div"); row.style.cssText = "margin-top:.75rem;display:flex;gap:.5rem;";
+      const save = document.createElement("button"); save.type = "button"; save.textContent = "Save";
+      save.style.cssText = "background:#0f766e;color:#fff;border-radius:.75rem;padding:.7rem 1.25rem;font-weight:600;border:0;cursor:pointer;";
+      const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Cancel";
+      cancel.style.cssText = "background:var(--bg);color:var(--text);border-radius:.75rem;padding:.7rem 1.25rem;font-weight:600;border:1px solid var(--line);cursor:pointer;";
+      save.addEventListener("click", async () => {
+        post.title = ti.value.trim(); post.body = ta.value.trim(); post.at = new Date().toISOString();
+        try {
+          if (FBOK){ const snap = await get(dbRef(db, "posts")); const all = snap.val() ? Object.values(snap.val()) : [];
+            const key = Object.keys((snap.val()||{})[realIdx] || {})[0];
+            if (key) await set(dbRef(db, "posts/" + key), post); }
+          else { const arr = loadLS(POSTS_KEY, []); arr[realIdx] = post; saveLS(POSTS_KEY, arr); }
+        } catch(err){ console.warn(err); }
+        editingGlobal = -1;
+        await loadPosts(); renderPosts();
+      });
+      cancel.addEventListener("click", () => { editingGlobal = -1; renderPosts(); });
+      row.appendChild(save); row.appendChild(cancel); card.appendChild(row);
+    } else {
+      if (post.title){ const h = document.createElement("h3"); h.className = "font-display font-bold text-xl"; h.textContent = post.title; card.appendChild(h); }
+      const bd = document.createElement("div"); bd.className = "mt-3 leading-relaxed"; bd.style.whiteSpace = "pre-wrap";
+      bd.innerHTML = bodyToHtml(post.body); card.appendChild(bd);
+      const meta = document.createElement("p"); meta.className = "muted text-sm mt-3"; meta.textContent = fmt(post.at); card.appendChild(meta);
+      if (ownerSignedIn){
+        const row = document.createElement("div"); row.style.cssText = "margin-top:.75rem;display:flex;gap:.5rem;";
+        const eb = document.createElement("button"); eb.type = "button"; eb.textContent = "Edit"; eb.className = "text-sm font-semibold underline";
+        eb.addEventListener("click", () => { editingGlobal = realIdx; renderPosts(); });
+        const del = document.createElement("button"); del.type = "button"; del.textContent = "Delete"; del.className = "text-sm font-semibold underline";
+        del.addEventListener("click", async () => {
+          try {
+            if (FBOK){ const snap = await get(dbRef(db, "posts")); const all = snap.val() ? Object.values(snap.val()) : [];
+              const key = Object.keys((snap.val()||{})[realIdx] || {})[0]; if (key) await set(dbRef(db, "posts/" + key), null); }
+            else { const arr = loadLS(POSTS_KEY, []); arr.splice(realIdx, 1); saveLS(POSTS_KEY, arr); }
+          } catch(err){ console.warn(err); }
+          await loadPosts(); renderPosts();
+        });
+        row.appendChild(eb); row.appendChild(del); card.appendChild(row);
+      }
+    }
+    reflectionPosts.appendChild(card);
+  });
+}
+
+function renderAuth(){
+  if (authBtn) authBtn.textContent = ownerSignedIn ? OWNER_EMAIL : (currentEmail || "Sign in");
+  if (postWrap) postWrap.hidden = !ownerSignedIn;
+  if (postHint) postHint.style.display = ownerSignedIn ? "none" : "";
+  if (visitsWrap) visitsWrap.hidden = !ownerSignedIn;
+  if (editBtn) editBtn.style.display = ownerSignedIn ? "" : "none";
+  if (ownerSignedIn){ renderVisits(); }
+  renderPosts();
+}
+
+function openModal(){ if (authModal) authModal.style.display = "flex"; }
+function closeModal(){ if (authModal) authModal.style.display = "none"; }
+
+// ---- login (owner vs visitor) ----
+async function doLogin(email, password){
+  if (email === OWNER_EMAIL){
+    if (!password || !FBOK){ loginError.textContent = "Enter password (Firebase auth for owner)." ; loginError.hidden = false; return; }
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      ownerSignedIn = true; currentEmail = email;
+      saveLS(USER_KEY, email);
+      showApp(); renderAuth();
+    } catch(err){ loginError.textContent = "Invalid owner credentials."; loginError.hidden = false; }
+  } else {
+    await addVisit(email); emailVisit(email);
+    currentEmail = email; ownerSignedIn = false;
+    saveLS(USER_KEY, email);
+    showApp(); renderAuth();
+  }
+}
+
+if (loginForm){
+  loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = (loginEmail.value || "").trim().toLowerCase();
+    const password = (loginPassword ? loginPassword.value : "") || "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ loginError.textContent = "Please enter a valid email address."; loginError.hidden = false; loginEmail.focus(); return; }
+    loginError.hidden = true;
+    await doLogin(email, password);
+  });
+}
+if (loginEmail){
+  loginEmail.addEventListener("input", () => {
+    if (loginPassword){
+      const isOwner = (loginEmail.value || "").trim().toLowerCase() === OWNER_EMAIL;
+      loginPassword.hidden = !isOwner; loginPassword.required = isOwner;
+      if (loginHint) loginHint.hidden = !isOwner;
+    }
+  });
+}
+
+if (authForm){
+  authForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = (authEmail.value || "").trim().toLowerCase();
+    const password = (authPassword ? authPassword.value : "") || "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ authError.hidden = false; return; }
+    if (email === OWNER_EMAIL && FBOK){
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        ownerSignedIn = true; currentEmail = email;
+        if (authUserLabel) authUserLabel.textContent = email + " (owner)";
+        if (authFormWrap) authFormWrap.hidden = true; if (signedBox) signedBox.hidden = false;
+        renderAuth(); closeModal();
+      } catch(err){ authError.textContent = "Invalid owner credentials."; authError.hidden = false; }
+    } else {
+      currentEmail = email; ownerSignedIn = false;
+      if (authUserLabel) authUserLabel.textContent = email;
+      if (authFormWrap) authFormWrap.hidden = true; if (signedBox) signedBox.hidden = false;
+      renderAuth(); closeModal();
+    }
+  });
+}
+if (authBtn) authBtn.addEventListener("click", openModal);
+if (authClose) authClose.addEventListener("click", closeModal);
+if (authModal) authModal.addEventListener("click", (e) => { if (e.target === authModal) closeModal(); });
+if (signOutBtn) signOutBtn.addEventListener("click", async () => {
+  ownerSignedIn = false; currentEmail = "";
+  try { if (FBOK && auth && auth.currentUser) await signOut(auth); } catch(e){}
+  try { localStorage.removeItem(USER_KEY); } catch(e){}
+  showLogin();
+});
+
+// ---- new post ----
+if (postForm){
+  postForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!ownerSignedIn) return;
+    const title = (postTitle.value || "").trim();
+    const body = (postBody.value || "").trim();
+    if (!title && !body) return;
+    const post = { title, body, author: OWNER_EMAIL, at: new Date().toISOString() };
+    try {
+      if (FBOK) await push(dbRef(db, "posts"), post);
+      else { const arr = loadLS(POSTS_KEY, []); arr.push(post); saveLS(POSTS_KEY, arr); }
+    } catch(err){ console.warn("post save failed", err); }
+    await loadPosts(); renderPosts();
+    postTitle.value = ""; postBody.value = "";
+  });
+}
+if (imageInput){
+  imageInput.addEventListener("change", async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    if (!file.type.startsWith("image/")) { alert("Please select an image file"); return; }
+    if (file.size > 5*1024*1024) { alert("Image too large (max 5MB)"); return; }
+    const url = await uploadImage(file);
+    const s = postBody.selectionStart, en = postBody.selectionEnd;
+    postBody.value = postBody.value.substring(0,s) + "![]( " + url + " )" + postBody.value.substring(en);
+    postBody.focus(); imageInput.value = "";
+  });
+}
+const toolbar = document.querySelector("#postForm .toolbar");
+if (toolbar && postBody){
+  toolbar.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-action]"); if (!btn) return;
+    const action = btn.getAttribute("data-action");
+    const s = postBody.selectionStart, en = postBody.selectionEnd, text = postBody.value;
+    const ins = action === "bold" ? "**" + (text.substring(s,en) || "bold text") + "**"
+              : action === "italic" ? "*" + (text.substring(s,en) || "italic text") + "*"
+              : "## " + (text.substring(s,en) || "Heading");
+    postBody.value = text.substring(0,s) + ins + text.substring(en); postBody.focus();
+  });
+}
+
+// ---- edits (sync via Firebase /edits, fallback localStorage) ----
+const allEditable = Array.from(document.querySelectorAll("[data-edit-id]"));
+let editMode = false;
+async function loadEdits(){
+  let map = {};
+  try { if (FBOK) { const snap = await get(dbRef(db, "edits")); map = snap.val() || {}; } } catch(e){}
+  if (!FBOK || Object.keys(map).length === 0) map = loadLS(EDIT_KEY, {});
+  allEditable.forEach(el => { const id = el.getAttribute("data-edit-id"); if (id && map[id]) el.textContent = map[id]; });
+}
+async function saveEdit(el){
+  const id = el.getAttribute("data-edit-id"); if (!id) return;
+  const txt = el.textContent;
+  try { if (FBOK) await set(dbRef(db, "edits/" + id), txt); } catch(e){}
+  const m = loadLS(EDIT_KEY, {}); if (m && typeof m === "object"){ m[id] = txt; saveLS(EDIT_KEY, m); }
+  if (toast){ toast.hidden = false; toast.classList.add("show"); setTimeout(() => { toast.classList.remove("show"); setTimeout(() => toast.hidden = true, 300); }, 1200); }
+}
+function setEditMode(on){
+  editMode = on;
+  if (editBtn){ editBtn.classList.toggle("edit-active", on); editBtn.title = on ? "Exit edit mode" : "Edit page text"; }
+  allEditable.forEach(el => { el.contentEditable = on ? "plaintext-only" : "false"; el.classList.toggle("edit-highlight", on); });
+  if (!on) allEditable.forEach(saveEdit);
+}
+if (editBtn) editBtn.addEventListener("click", () => {
+  if (!ownerSignedIn){ alert("Only the owner can edit the page."); return; }
+  setEditMode(!editMode);
+});
+document.addEventListener("blur", (e) => {
+  if (editMode && e.target.getAttribute && e.target.getAttribute("data-edit-id")) saveEdit(e.target);
+}, true);
+
+// ---- init ----
+(async function init(){
+  if (FBOK){
+    onAuthStateChanged(auth, (user) => {
+      if (user && user.email === OWNER_EMAIL){ ownerSignedIn = true; currentEmail = user.email; }
+      else if (user){ ownerSignedIn = false; currentEmail = user.email || ""; }
+      else { ownerSignedIn = false; }
+      renderAuth();
     });
+  } else {
+    const prev = loadLS(USER_KEY, "");
+    if (prev === OWNER_EMAIL) ownerSignedIn = true; else currentEmail = prev || "";
   }
-  function saveEdit(el){
-    var id = el.getAttribute('data-edit-id');
-    localStorage.setItem(EDIT_KEY + id, el.textContent);
-    if (toast){
-      toast.hidden = false;
-      toast.classList.add('show');
-      setTimeout(function(){
-        toast.classList.remove('show');
-        setTimeout(function(){ toast.hidden = true; }, 300);
-      }, 1200);
-    }
-  }
-  function setEditMode(on){
-    editMode = on;
-    editBtn.classList.toggle('edit-active', on);
-    editBtn.title = on ? 'Exit edit mode' : 'Edit page text';
-    editableElems.forEach(function(el){
-      el.contentEditable = on ? 'plaintext-only' : 'false';
-      el.classList.toggle('edit-highlight', on);
-    });
-    if (!on){
-      editableElems.forEach(saveEdit);
-    }
-  }
-  editBtn.addEventListener('click', function(){ setEditMode(!editMode); });
-  document.addEventListener('blur', function(e){
-    if (editMode && e.target.getAttribute && e.target.getAttribute('data-edit-id')){
-      saveEdit(e.target);
-    }
-  }, true);
-  loadEdits();
+  await loadEdits();
+  await loadPosts();
+  renderAuth();
+  if (ownerSignedIn || currentEmail){ showApp(); renderAuth(); }
+  else { showLogin(); }
 })();
+
 </script>
+
+
 </body>
 </html>
