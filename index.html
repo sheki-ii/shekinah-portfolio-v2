@@ -597,7 +597,7 @@
     <section id="contact" class="py-28" style="background:var(--surface)">
       <div class="max-w-7xl mx-auto px-5 lg:px-8">
 
-        <div class="grid lg:grid-cols-2 gap-16">
+        <div class="grid gap-16">
 
           <div class="reveal">
             <p class="text-teal uppercase tracking-[.2em] text-xs font-bold mb-4" data-edit-id="edit-contact-kicker">04 / Get In Touch</p>
@@ -649,98 +649,11 @@
 
             </div>
 
-            <div class="mt-10">
-              <p class="text-xs muted uppercase tracking-widest font-bold mb-4" data-edit-id="edit-auto-35">Professional Platforms</p>
-              <div class="flex gap-3">
-                <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer"
-                   aria-label="LinkedIn platform"
-                   class="w-11 h-11 rounded-xl surface flex items-center justify-center hover:text-teal hover:border-teal transition" data-edit-id="edit-auto-36">
-                  <i data-lucide="linkedin" class="w-5 h-5"></i>
-                </a>
-
-                <a href="https://www.researchgate.net/" target="_blank" rel="noopener noreferrer"
-                   aria-label="ResearchGate platform"
-                   class="w-11 h-11 rounded-xl surface flex items-center justify-center hover:text-teal hover:border-teal transition" data-edit-id="edit-auto-37">
-                  <i data-lucide="book-open" class="w-5 h-5"></i>
-                </a>
-              </div>
-              <p class="text-xs muted mt-3" data-edit-id="edit-auto-38">
-                Professional platform links. Personal profile URLs have not yet been supplied.
-              </p>
-            </div>
+            
           </div>
 
 
-          <!-- CONTACT FORM -->
-          <div class="surface rounded-3xl p-7 md:p-9 reveal">
-            <h3 class="font-display text-2xl font-bold mb-2" data-edit-id="edit-auto-39">Send an inquiry</h3>
-            <p class="muted text-sm mb-8" data-edit-id="edit-auto-40">
-              Complete the form to prepare an email message.
-            </p>
-
-            <form id="contactForm" class="space-y-5" novalidate>
-
-              <div>
-                <label for="name" class="block text-sm font-semibold mb-2" data-edit-id="edit-auto-41">Your Name</label>
-                <input type="text" id="name" name="name" required minlength="2" maxlength="100"
-                  autocomplete="name"
-                  class="w-full rounded-xl border border-theme px-4 py-3 outline-none focus:border-teal"
-                  style="background:var(--bg);color:var(--text)"
-                  placeholder="Enter your name">
-                <p class="text-red-500 text-xs mt-1 hidden" id="nameError" data-edit-id="edit-auto-42">Enter a valid name.</p>
-              </div>
-
-              <div>
-                <label for="email" class="block text-sm font-semibold mb-2" data-edit-id="edit-auto-43">Your Email</label>
-                <input type="email" id="email" name="email" required maxlength="254"
-                  autocomplete="email"
-                  class="w-full rounded-xl border border-theme px-4 py-3 outline-none focus:border-teal"
-                  style="background:var(--bg);color:var(--text)"
-                  placeholder="you@example.com">
-                <p class="text-red-500 text-xs mt-1 hidden" id="emailError" data-edit-id="edit-auto-44">Enter a valid email address.</p>
-              </div>
-
-              <div>
-                <label for="subject" class="block text-sm font-semibold mb-2" data-edit-id="edit-auto-45">Subject</label>
-                <select id="subject" name="subject" required
-                  class="w-full rounded-xl border border-theme px-4 py-3 outline-none focus:border-teal"
-                  style="background:var(--bg);color:var(--text)">
-                  <option value="" data-edit-id="edit-auto-46">Select an inquiry type</option>
-                  <option value="Academic Inquiry" data-edit-id="edit-auto-47">Academic Inquiry</option>
-                  <option value="Teaching Collaboration" data-edit-id="edit-auto-48">Teaching Collaboration</option>
-                  <option value="Research Discussion" data-edit-id="edit-auto-49">Research Discussion</option>
-                  <option value="Educational Opportunity" data-edit-id="edit-auto-50">Educational Opportunity</option>
-                  <option value="Other Inquiry" data-edit-id="edit-auto-51">Other Inquiry</option>
-                </select>
-                <p class="text-red-500 text-xs mt-1 hidden" id="subjectError" data-edit-id="edit-auto-52">Select an inquiry type.</p>
-              </div>
-
-              <div>
-                <label for="message" class="block text-sm font-semibold mb-2" data-edit-id="edit-auto-53">Message</label>
-                <textarea id="message" name="message" rows="5" required minlength="10" maxlength="3000"
-                  class="w-full rounded-xl border border-theme px-4 py-3 outline-none focus:border-teal resize-y"
-                  style="background:var(--bg);color:var(--text)"
-                  placeholder="Write your message here..."></textarea>
-                <p class="text-red-500 text-xs mt-1 hidden" id="messageError" data-edit-id="edit-auto-54">Enter a message with at least 10 characters.</p>
-              </div>
-
-              <button type="submit"
-                class="w-full bg-teal hover:bg-teal-700 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition" data-edit-id="edit-auto-55">
-                Prepare Email
-                <i data-lucide="send" class="w-4 h-4"></i>
-              </button>
-
-              <p id="formStatus" class="text-sm muted text-center" role="status" aria-live="polite">
-                Your email application will open with your message prepared.
-              </p>
-
-              <p class="text-xs muted text-center leading-relaxed" data-edit-id="edit-auto-56">
-                This is a client-side email form. It does not store or transmit
-                messages to a server. You will need to choose a recipient in
-                your email application.
-              </p>
-            </form>
-          </div>
+          
 
         </div>
       </div>
@@ -1061,70 +974,6 @@
     });
 
 
-    // CONTACT FORM VALIDATION
-    const contactForm = document.getElementById('contactForm');
-    const formStatus = document.getElementById('formStatus');
-
-    function showError(id, visible) {
-      document.getElementById(id).classList.toggle('hidden', !visible);
-    }
-
-    contactForm.addEventListener('submit', event => {
-      event.preventDefault();
-
-      const name = document.getElementById('name').value.trim();
-      const email = document.getElementById('email').value.trim();
-      const subject = document.getElementById('subject').value;
-      const message = document.getElementById('message').value.trim();
-
-      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-      const errors = {
-        name: name.length < 2 || name.length > 100,
-        email: email.length > 254 || !emailPattern.test(email),
-        subject: !subject,
-        message: message.length < 10 || message.length > 3000
-      };
-
-      showError('nameError', errors.name);
-      showError('emailError', errors.email);
-      showError('subjectError', errors.subject);
-      showError('messageError', errors.message);
-
-      const firstError = Object.keys(errors).find(key => errors[key]);
-
-      if (firstError) {
-        const input = document.getElementById(firstError);
-        input.focus();
-
-        formStatus.textContent = 'Check the highlighted fields and try again.';
-        formStatus.classList.add('text-red-500');
-        return;
-      }
-
-      const body = [
-        'Hello Shekinah Lei Dela Peña,',
-        '',
-        message,
-        '',
-        'Sender: ' + name,
-        'Reply email: ' + email,
-        '',
-        'Sent through the academic portfolio contact form.'
-      ].join('\n');
-
-      const mailto =
-        'mailto:?subject=' + encodeURIComponent(subject) +
-        '&body=' + encodeURIComponent(body);
-
-      formStatus.classList.remove('text-red-500');
-      formStatus.textContent =
-        'Your email draft is being prepared. Add the portfolio owner as the recipient before sending.';
-
-      window.location.href = mailto;
-    });
-
-
     // CLOSE MENU WHEN RESIZING TO DESKTOP
     window.addEventListener('resize', () => {
       if (window.innerWidth >= 1024) {
@@ -1341,7 +1190,6 @@ function renderPosts(){
       if (post.title){ const h = document.createElement("h3"); h.className = "font-display font-bold text-xl"; h.textContent = post.title; card.appendChild(h); }
       const bd = document.createElement("div"); bd.className = "mt-3 leading-relaxed"; bd.style.whiteSpace = "pre-wrap";
       bd.innerHTML = bodyToHtml(post.body); card.appendChild(bd);
-      const meta = document.createElement("p"); meta.className = "muted text-sm mt-3"; meta.textContent = fmt(post.at); card.appendChild(meta);
       if (ownerSignedIn){
         const row = document.createElement("div"); row.style.cssText = "margin-top:.75rem;display:flex;gap:.5rem;";
         const eb = document.createElement("button"); eb.type = "button"; eb.textContent = "Edit"; eb.className = "text-sm font-semibold underline";
