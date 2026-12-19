@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#263b5d">
+  <meta name="theme-color" content="#eaf3fe">
   <meta name="description" content="Academic portfolio of Shekinah Lei Dela Peña, a Bachelor of Secondary Education major in Science student at the University of Caloocan City.">
   <title>Shekinah Lei Dela Peña | Science Educator Portfolio</title>
 
@@ -13,7 +13,7 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..900&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -24,13 +24,24 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['DM Sans', 'sans-serif'],
-            display: ['Space Grotesk', 'sans-serif']
+            sans: ['Nunito', 'sans-serif'],
+            display: ['Fraunces', 'serif']
           },
           colors: {
-            navy: '#263B5D',
-            teal: '#263B5D',
-            cyanlight: '#CFFAFE'
+            navy: '#2b4470',
+            teal: {
+              50: '#f2f8fe',
+              100: '#e4effd',
+              200: '#caddf6',
+              300: '#add0f2',
+              400: '#8bb8e8',
+              500: '#6ea3dc',
+              600: '#4a7cb8',
+              700: '#37609a',
+              800: '#2b4873',
+              900: '#213652'
+            },
+            cyanlight: '#e4effd'
           }
         }
       }
@@ -40,26 +51,29 @@
   <style>
     :root {
       color-scheme: light;
-      --bg: #f8fafc;
+      --bg: #f4f9fe;
       --surface: #ffffff;
-      --text: #263B5D;
-      --muted: #64748b;
-      --border: #e2e8f0;
+      --text: #263b5d;
+      --muted: #6b7f95;
+      --border: #dbe7f5;
     }
 
     html.dark {
       color-scheme: dark;
-      --bg: #0b1726;
-      --surface: #13243a;
-      --text: #e5f0fa;
-      --muted: #a0b2c6;
-      --border: #29415a;
+      --bg: #0e1a2b;
+      --surface: #16263d;
+      --text: #e8f1fb;
+      --muted: #a9b8c9;
+      --border: #29405c;
     }
+
+    html.dark .text-teal-700 { color: #8bb8e8; }
+    html.dark .hover:text-teal-800:hover { color: #a8c8ee; }
 
     body {
       background: var(--bg);
       color: var(--text);
-      font-family: 'DM Sans', sans-serif;
+      font-family: 'Nunito', sans-serif;
       transition: background .3s, color .3s;
     }
 
@@ -81,11 +95,11 @@
     }
 
     .nav-link:hover {
-      color: #263b5d;
+      color: #2b4470;
     }
 
     .gradient-text {
-      background: linear-gradient(110deg, #263b5d, #38bdf8);
+      background: linear-gradient(110deg, #2b4470, #8bb8e8);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
@@ -93,14 +107,14 @@
 
     .hero-grid {
       background-image:
-        linear-gradient(rgba(20,184,166,.055) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(20,184,166,.055) 1px, transparent 1px);
+        linear-gradient(rgba(74,124,184,.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(74,124,184,.07) 1px, transparent 1px);
       background-size: 36px 36px;
     }
 
     .science-orb {
-      background: radial-gradient(circle at 35% 35%, #5eead4, #0d9488 45%, #263b5d 100%);
-      box-shadow: 0 25px 80px rgba(20,184,166,.25);
+      background: radial-gradient(circle at 35% 35%, #cfe3f8, #8bb8e8 45%, #2b4470 100%);
+      box-shadow: 0 25px 80px rgba(74,124,184,.25);
     }
 
     .reveal {
@@ -120,7 +134,7 @@
 
     .artifact-card:hover {
       transform: translateY(-5px);
-      border-color: #263b5d;
+      border-color: #3a6ea8;
       box-shadow: 0 16px 35px rgba(15, 23, 42, .08);
     }
 
@@ -129,7 +143,7 @@
     }
 
     .skill-badge:hover {
-      background: rgba(20,184,166,.15);
+      background: rgba(74,124,184,.15);
       transform: translateY(-2px);
     }
 
@@ -168,7 +182,7 @@
     a:focus-visible,
     input:focus-visible,
     textarea:focus-visible {
-      outline: 3px solid #263b5d;
+      outline: 3px solid #3a6ea8;
       outline-offset: 3px;
     }
 
@@ -193,9 +207,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #263B5D;
-      color: #fff;
-      font-family: 'DM Sans', sans-serif;
+      background: linear-gradient(135deg, #dceafb 0%, #f4f9fe 55%, #e8f1fd 100%);
+      color: #263b5d;
+      font-family: 'Nunito', sans-serif;
     }
     #loginScreen.hidden { display: none !important; }
     #appContent.hidden { display: none !important; }
@@ -204,10 +218,10 @@
       padding: 3rem 2rem;
       text-align: center;
       backdrop-filter: blur(8px);
-      background: rgba(255,255,255,.06);
-      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.84);
+      border: 1px solid rgba(38,59,93,.08);
       border-radius: 1.5rem;
-      box-shadow: 0 25px 50px -12px rgba(0,0,0,.5);
+      box-shadow: 0 25px 50px -12px rgba(38,59,93,.18);
     }
     #loginScreen .brand {
       width: 4rem; height: 4rem;
@@ -217,36 +231,36 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-family: 'Space Grotesk', sans-serif;
+      font-family: 'Fraunces', serif;
       font-weight: 800;
       font-size: 1.5rem;
       margin-bottom: 1.5rem;
     }
-    #loginScreen h1 { font-size: 2rem; font-weight: 800; margin: 0 0 .75rem; letter-spacing: -.02em; }
-    #loginScreen p.sub { color: rgba(255,255,255,.85); font-size: .95rem; margin: 0 0 1.75rem; line-height: 1.5; }
+    #loginScreen h1 { font-family: 'Fraunces', serif; font-size: 2rem; font-weight: 700; margin: 0 0 .75rem; letter-spacing: -.01em; }
+    #loginScreen p.sub { color: rgba(38,59,93,.75); font-size: .95rem; margin: 0 0 1.75rem; line-height: 1.5; }
     #loginScreen form { display: flex; flex-direction: column; gap: 1rem; }
     #loginScreen input[type="email"] {
-      padding: .85rem 1rem; border-radius: .75rem; border: 0;
+      padding: .85rem 1rem; border-radius: .75rem;
       outline: 2px solid transparent; outline-offset: 2px;
-      font-size: 1rem; background: rgba(255,255,255,.1); color: #fff;
+      font-size: 1rem; background: rgba(255,255,255,.92); color: #263b5d; border: 1px solid #dbe7f5;
     }
-    #loginScreen input[type="email"]::placeholder { color: rgba(255,255,255,.55); }
-    #loginScreen input[type="email"]:focus { outline-color: #38bdf8; background: rgba(255,255,255,.18); }
+    #loginScreen input[type="email"]::placeholder { color: rgba(38,59,93,.45); }
+    #loginScreen input[type="email"]:focus { outline-color: #7fb0e0; background: #fff; }
     #loginScreen button[type="submit"] {
       padding: .85rem 1.5rem; border-radius: .75rem; border: 0;
-      background: #fff; color: #263B5D; font-weight: 800; font-size: 1rem;
+      background: #263b5d; color: #fff; font-weight: 800; font-size: 1rem;
       cursor: pointer; transition: transform .15s, background .15s;
     }
-    #loginScreen button[type="submit"]:hover { background: #f1f5f9; transform: translateY(-1px); }
+    #loginScreen button[type="submit"]:hover { background: #1d3355; transform: translateY(-1px); }
     #loginScreen button[type="submit"]:active { transform: translateY(0); }
-    #loginError { color: #fca5a5; font-size: .875rem; margin-top: .5rem; }
+    #loginError { color: #b42318; font-size: .875rem; margin-top: .5rem; }
 
 
     /* EDIT MODE */
     .edit-toast {
       position: fixed; inset-inline: 50%; bottom: 1.2rem;
       transform: translateX(-50%); z-index: 10000;
-      background: #263B5D; color: #fff; padding: .6rem 1.1rem;
+      background: #2b4470; color: #fff; padding: .6rem 1.1rem;
       border-radius: .6rem; font-size: .85rem; box-shadow: 0 10px 25px -5px rgba(0,0,0,.3);
       opacity: 0; pointer-events: none; transition: opacity .3s;
     }
@@ -281,7 +295,7 @@
       <form id="loginForm" novalidate>
         <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email" required>
         <input type="password" id="loginPassword" placeholder="Owner password" autocomplete="current-password" hidden>
-        <p id="loginHint" hidden class="text-xs" style="color:#fca5a5;margin:-.5rem 0 0;">Sign in as owner with email + password to edit posts and page text.</p>
+        <p id="loginHint" hidden class="text-xs" style="color:#b42318;margin:-.5rem 0 0;">Sign in as owner with email + password to edit posts and page text.</p>
         <button type="submit" data-edit-id="edit-auto-2">Continue</button>
       </form>
       <p id="loginError" hidden>Please enter a valid email address.</p>
@@ -297,7 +311,7 @@
     <nav class="max-w-7xl mx-auto px-5 lg:px-8 h-20 flex items-center justify-between">
 
       <a href="#home" class="flex items-center gap-3" aria-label="Home" data-edit-id="edit-auto-3">
-        <div class="w-10 h-10 rounded-xl bg-teal text-white flex items-center justify-center font-display font-bold text-xl">
+        <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-display font-bold text-xl">
           S
         </div>
         <div>
@@ -349,13 +363,13 @@
     <section id="home" class="relative min-h-screen flex items-center pt-28 pb-20 overflow-hidden hero-grid">
 
       <div class="absolute top-32 right-0 w-96 h-96 rounded-full bg-teal/10 blur-3xl pointer-events-none"></div>
-      <div class="absolute bottom-10 left-0 w-72 h-72 rounded-full bg-sky-400/10 blur-3xl pointer-events-none"></div>
+      <div class="absolute bottom-10 left-0 w-72 h-72 rounded-full bg-teal-400/10 blur-3xl pointer-events-none"></div>
 
       <div class="max-w-7xl mx-auto px-5 lg:px-8 grid lg:grid-cols-2 gap-16 items-center relative z-10">
 
         <div class="reveal">
-          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-teal/30 bg-teal/10 text-teal text-xs font-bold tracking-wider mb-8" data-edit-id="edit-hero-badge">
-            <span class="w-2 h-2 bg-teal rounded-full animate-pulse"></span>
+          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-teal/30 bg-teal/10 text-teal-700 text-xs font-bold tracking-wider mb-8" data-edit-id="edit-hero-badge">
+            <span class="w-2 h-2 bg-teal-600 rounded-full animate-pulse"></span>
             BSED MAJOR IN SCIENCE - 1B
           </div>
 
@@ -378,7 +392,7 @@
 
           <div class="flex flex-wrap gap-4">
             <a href="#reflections"
-              class="inline-flex items-center gap-2 bg-teal hover:bg-teal-700 text-white px-6 py-4 rounded-xl font-bold text-sm transition shadow-lg shadow-teal/20" data-edit-id="edit-auto-13">
+              class="inline-flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-6 py-4 rounded-xl font-bold text-sm transition shadow-lg shadow-teal/20" data-edit-id="edit-auto-13">
               View Topic Reflections
               <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
             </a>
@@ -413,26 +427,26 @@
           <div class="relative w-full max-w-md aspect-square">
 
             <div class="absolute inset-5 rounded-full border border-teal/20 animate-[spin_35s_linear_infinite]"></div>
-            <div class="absolute inset-12 rounded-full border border-dashed border-sky-400/30 animate-[spin_45s_linear_infinite_reverse]"></div>
+            <div class="absolute inset-12 rounded-full border border-dashed border-teal-300 animate-[spin_45s_linear_infinite_reverse]"></div>
 
             <div class="absolute inset-20 science-orb rounded-full flex items-center justify-center">
               <i data-lucide="atom" class="w-32 h-32 text-white/90" stroke-width="1"></i>
             </div>
 
             <div class="absolute top-5 right-5 w-14 h-14 rounded-2xl surface flex items-center justify-center shadow-lg">
-              <i data-lucide="microscope" class="w-7 h-7 text-teal"></i>
+              <i data-lucide="microscope" class="w-7 h-7 text-teal-700"></i>
             </div>
 
             <div class="absolute bottom-8 left-0 w-14 h-14 rounded-2xl surface flex items-center justify-center shadow-lg">
-              <i data-lucide="flask-conical" class="w-7 h-7 text-teal"></i>
+              <i data-lucide="flask-conical" class="w-7 h-7 text-teal-700"></i>
             </div>
 
             <div class="absolute bottom-14 right-0 w-14 h-14 rounded-2xl surface flex items-center justify-center shadow-lg">
-              <i data-lucide="book-open" class="w-7 h-7 text-teal"></i>
+              <i data-lucide="book-open" class="w-7 h-7 text-teal-700"></i>
             </div>
 
             <div class="absolute top-1/2 -left-4 -translate-y-1/2 w-14 h-14 rounded-2xl surface flex items-center justify-center shadow-lg">
-              <i data-lucide="dna" class="w-7 h-7 text-teal"></i>
+              <i data-lucide="dna" class="w-7 h-7 text-teal-700"></i>
             </div>
 
             <div class="absolute -bottom-3 left-1/2 -translate-x-1/2 surface rounded-2xl px-6 py-3 shadow-xl text-center min-w-52">
@@ -452,7 +466,7 @@
       <div class="max-w-7xl mx-auto px-5 lg:px-8">
 
         <div class="max-w-2xl mb-16 reveal">
-          <p class="text-teal uppercase tracking-[.2em] text-xs font-bold mb-4" data-edit-id="edit-about-kicker">01 / About Me</p>
+          <p class="text-teal-700 uppercase tracking-[.2em] text-xs font-bold mb-4" data-edit-id="edit-about-kicker">01 / About Me</p>
           <h2 class="font-display text-4xl md:text-5xl font-bold mb-5" data-edit-id="edit-about-h2">
             A passion for science.
             <span class="gradient-text">A purpose in teaching.</span>
@@ -493,12 +507,12 @@
               <h3 class="font-display text-xl font-bold mb-4" data-edit-id="edit-about-bg-h3">My Academic Background</h3>
 
               <div class="surface p-6 rounded-2xl flex gap-5">
-                <div class="w-12 h-12 rounded-xl bg-teal/10 text-teal flex items-center justify-center shrink-0">
+                <div class="w-12 h-12 rounded-xl bg-teal/10 text-teal-700 flex items-center justify-center shrink-0">
                   <i data-lucide="graduation-cap" class="w-6 h-6"></i>
                 </div>
                 <div>
                   <h4 class="font-bold text-lg" data-edit-id="edit-about-degree">Bachelor of Secondary Education</h4>
-                  <p class="text-teal font-semibold text-sm mt-1" data-edit-id="edit-auto-18">Major in Science</p>
+                  <p class="text-teal-700 font-semibold text-sm mt-1" data-edit-id="edit-auto-18">Major in Science</p>
                   <p class="muted text-sm mt-2" data-edit-id="edit-auto-19">University of Caloocan City (UCC)</p>
                   <p class="muted text-xs mt-2" data-edit-id="edit-auto-20">Freshman - 1B</p>
                 </div>
@@ -509,7 +523,7 @@
           <div class="lg:col-span-2 space-y-5 reveal">
 
             <div class="surface rounded-2xl p-7">
-              <div class="w-12 h-12 bg-teal/10 text-teal rounded-xl flex items-center justify-center mb-5">
+              <div class="w-12 h-12 bg-teal/10 text-teal-700 rounded-xl flex items-center justify-center mb-5">
                 <i data-lucide="lightbulb" class="w-6 h-6"></i>
               </div>
               <h3 class="font-display font-bold text-xl mb-3" data-edit-id="edit-phil-h3">Teaching Philosophy</h3>
@@ -522,7 +536,7 @@
             </div>
 
             <div class="surface rounded-2xl p-7">
-              <div class="w-12 h-12 bg-sky-400/10 text-sky-500 rounded-xl flex items-center justify-center mb-5">
+              <div class="w-12 h-12 bg-teal-400/10 text-teal-500 rounded-xl flex items-center justify-center mb-5">
                 <i data-lucide="microscope" class="w-6 h-6"></i>
               </div>
               <h3 class="font-display font-bold text-xl mb-3" data-edit-id="edit-research-h3">How We Think</h3>
@@ -555,7 +569,7 @@
     <section id="reflections" class="py-28">
       <div class="max-w-7xl mx-auto px-5 lg:px-8">
         <div class="max-w-2xl mb-4">
-          <p class="text-teal uppercase tracking-[.2em] text-xs font-bold mb-4" data-edit-id="edit-ref-kicker">Topic Reflections</p>
+          <p class="text-teal-700 uppercase tracking-[.2em] text-xs font-bold mb-4" data-edit-id="edit-ref-kicker">Topic Reflections</p>
           <h2 class="font-display text-4xl md:text-5xl font-bold mb-5" data-edit-id="edit-ref-h2">Topic <span class="gradient-text">Reflections</span></h2>
           <p class="muted text-lg" data-edit-id="edit-ref-desc">Reflections posted by the site owner will appear here.</p>
         </div>
@@ -564,7 +578,7 @@
       <div class="mb-4">
         <label for="postTitle" class="block font-semibold text-sm mb-1">Title</label>
         <input type="text" id="postTitle" required placeholder="Reflection title..."
-          style="width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#cbd5e1);background:var(--bg);color:var(--text)">
+          style="width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#d7e2f0);background:var(--bg);color:var(--text)">
       </div>
       <div class="mb-2">
         <label for="postBody" class="block font-semibold text-sm mb-1">Body</label>
@@ -575,10 +589,10 @@
           <button type="button" data-action="image" title="Insert Image" class="px-2 py-1 text-xs rounded hover:bg-theme">🖼</button>
         </div>
         <textarea id="postBody" rows="8" required placeholder="Write your reflection... Use the toolbar for formatting."
-          style="width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#cbd5e1);background:var(--bg);color:var(--text);font-family:inherit;"></textarea>
+          style="width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#d7e2f0);background:var(--bg);color:var(--text);font-family:inherit;"></textarea>
         <input type="file" id="imageInput" accept="image/*" hidden>
       </div>
-      <button type="submit" style="margin-top:.75rem;background:#0f766e;color:#fff;border-radius:.75rem;padding:.7rem 1.25rem;font-weight:600;border:0;cursor:pointer">Post reflection</button>
+      <button type="submit" style="margin-top:.75rem;background:#2b4470;color:#fff;border-radius:.75rem;padding:.7rem 1.25rem;font-weight:600;border:0;cursor:pointer">Post reflection</button>
     </form>
   </div>
   <p id="postHint" class="muted mt-6 text-sm">Only the site owner can post reflections.</p>
@@ -600,7 +614,7 @@
         <div class="grid gap-16">
 
           <div class="reveal">
-            <p class="text-teal uppercase tracking-[.2em] text-xs font-bold mb-4" data-edit-id="edit-contact-kicker">04 / Get In Touch</p>
+            <p class="text-teal-700 uppercase tracking-[.2em] text-xs font-bold mb-4" data-edit-id="edit-contact-kicker">04 / Get In Touch</p>
 
             <h2 class="font-display text-4xl md:text-5xl font-bold mb-6" data-edit-id="edit-contact-h2">
               Let's connect through
@@ -615,7 +629,7 @@
             <div class="space-y-6">
 
               <div class="flex gap-4 items-center">
-                <div class="w-12 h-12 rounded-xl bg-teal/10 text-teal flex items-center justify-center">
+                <div class="w-12 h-12 rounded-xl bg-teal/10 text-teal-700 flex items-center justify-center">
                   <i data-lucide="graduation-cap" class="w-6 h-6"></i>
                 </div>
                 <div>
@@ -625,7 +639,7 @@
               </div>
 
               <div class="flex gap-4 items-center">
-                <div class="w-12 h-12 rounded-xl bg-teal/10 text-teal flex items-center justify-center">
+                <div class="w-12 h-12 rounded-xl bg-teal/10 text-teal-700 flex items-center justify-center">
                   <i data-lucide="book-open" class="w-6 h-6"></i>
                 </div>
                 <div>
@@ -635,13 +649,13 @@
               </div>
 
               <div class="flex gap-4 items-center">
-                <div class="w-12 h-12 rounded-xl bg-teal/10 text-teal flex items-center justify-center">
+                <div class="w-12 h-12 rounded-xl bg-teal/10 text-teal-700 flex items-center justify-center">
                   <i data-lucide="mail" class="w-6 h-6"></i>
                 </div>
                 <div>
                   <p class="text-xs muted" data-edit-id="edit-auto-33">Email Contact</p>
                   <a href="mailto:?subject=Academic%20Inquiry"
-                     class="font-bold text-teal hover:underline" data-edit-id="edit-auto-34">
+                     class="font-bold text-teal-700 hover:underline" data-edit-id="edit-auto-34">
                      shekinahleid@gmail.com
                   </a>
                 </div>
@@ -675,10 +689,10 @@
         </div>
 
         <div class="flex flex-wrap gap-6 text-sm text-slate-300">
-          <a href="#home" class="hover:text-teal transition" data-edit-id="edit-auto-57">Home</a>
-          <a href="#about" class="hover:text-teal transition" data-edit-id="edit-auto-58">About</a>
-          <a href="#reflections" class="hover:text-teal transition" data-edit-id="edit-auto-59">Topic Reflections</a>
-          <a href="#contact" class="hover:text-teal transition" data-edit-id="edit-auto-60">Contact</a>
+          <a href="#home" class="hover:text-teal-800 transition" data-edit-id="edit-auto-57">Home</a>
+          <a href="#about" class="hover:text-teal-800 transition" data-edit-id="edit-auto-58">About</a>
+          <a href="#reflections" class="hover:text-teal-800 transition" data-edit-id="edit-auto-59">Topic Reflections</a>
+          <a href="#contact" class="hover:text-teal-800 transition" data-edit-id="edit-auto-60">Contact</a>
         </div>
 
       </div>
@@ -701,9 +715,9 @@
     </div>
     <div id="authFormWrap">
       <form id="authForm" class="grid gap-3 mt-4">
-        <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email" style="width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#cbd5e1);background:var(--bg);color:var(--text)">
-        <p id="authError" hidden class="text-sm" style="color:#dc2626" data-edit-id="edit-auto-64">Please enter a valid email address.</p>
-        <button type="submit" style="background:#0f766e;color:#fff;border-radius:.75rem;padding:.75rem 1.25rem;font-weight:600;border:0;cursor:pointer" data-edit-id="edit-auto-65">Sign in</button>
+        <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email" style="width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#d7e2f0);background:var(--bg);color:var(--text)">
+        <p id="authError" hidden class="text-sm" style="color:#b42318" data-edit-id="edit-auto-64">Please enter a valid email address.</p>
+        <button type="submit" style="background:#2b4470;color:#fff;border-radius:.75rem;padding:.75rem 1.25rem;font-weight:600;border:0;cursor:pointer" data-edit-id="edit-auto-65">Sign in</button>
       </form>
     </div>
     <div id="signedBox" hidden>
@@ -723,16 +737,16 @@
     <div class="modal-panel surface rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-7 md:p-10 relative">
 
       <button onclick="closeModal()"
-        class="absolute top-5 right-5 w-10 h-10 rounded-xl surface flex items-center justify-center hover:text-teal transition"
+        class="absolute top-5 right-5 w-10 h-10 rounded-xl surface flex items-center justify-center hover:text-teal-800 transition"
         aria-label="Close dialog" data-edit-id="edit-auto-67">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
 
-      <div class="w-14 h-14 rounded-2xl bg-teal/10 text-teal flex items-center justify-center mb-7">
+      <div class="w-14 h-14 rounded-2xl bg-teal/10 text-teal-700 flex items-center justify-center mb-7">
         <i id="modalIcon" data-lucide="book-open" class="w-7 h-7"></i>
       </div>
 
-      <p id="modalCategory" class="text-xs text-teal font-bold tracking-widest uppercase mb-3" data-edit-id="edit-auto-68"></p>
+      <p id="modalCategory" class="text-xs text-teal-700 font-bold tracking-widest uppercase mb-3" data-edit-id="edit-auto-68"></p>
       <h2 id="modalTitle" class="font-display text-3xl font-bold mb-5" data-edit-id="edit-auto-69"></h2>
 
       <div id="modalDescription" class="muted leading-relaxed space-y-4"></div>
@@ -745,7 +759,7 @@
       </div>
 
       <button onclick="closeModal()"
-        class="mt-7 px-6 py-3 rounded-xl bg-teal text-white font-bold text-sm hover:bg-teal-700 transition" data-edit-id="edit-auto-71">
+        class="mt-7 px-6 py-3 rounded-xl bg-teal-600 text-white font-bold text-sm hover:bg-teal-700 transition" data-edit-id="edit-auto-71">
         Close Details
       </button>
 
@@ -1138,9 +1152,9 @@ function renderPosts(){
     const card = document.createElement("article"); card.className = "surface rounded-2xl p-6";
     if (editingGlobal === realIdx){
       const ti = document.createElement("input"); ti.type = "text"; ti.value = post.title || ""; ti.placeholder = "Reflection title...";
-      ti.style.cssText = "width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#cbd5e1);background:var(--bg);color:var(--text);font-size:1.25rem;font-weight:bold;margin-bottom:.75rem;";
+      ti.style.cssText = "width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#d7e2f0);background:var(--bg);color:var(--text);font-size:1.25rem;font-weight:bold;margin-bottom:.75rem;";
       const ta = document.createElement("textarea"); ta.value = post.body || ""; ta.placeholder = "Write your reflection..."; ta.rows = 8;
-      ta.style.cssText = "width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#cbd5e1);background:var(--bg);color:var(--text);font-family:inherit;font-size:1rem;";
+      ta.style.cssText = "width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#d7e2f0);background:var(--bg);color:var(--text);font-family:inherit;font-size:1rem;";
       const imgIn = document.createElement("input"); imgIn.type = "file"; imgIn.accept = "image/*"; imgIn.hidden = true;
       const addImg = document.createElement("button"); addImg.type = "button"; addImg.textContent = "+ Add Image";
       addImg.style.cssText = "margin:.5rem 0;padding:.5rem 1rem;border-radius:.5rem;border:1px dashed var(--line);background:var(--bg);color:var(--text);cursor:pointer;";
@@ -1170,7 +1184,7 @@ function renderPosts(){
       card.appendChild(ti); card.appendChild(tb); card.appendChild(ta); card.appendChild(addImg); card.appendChild(imgIn);
       const row = document.createElement("div"); row.style.cssText = "margin-top:.75rem;display:flex;gap:.5rem;";
       const save = document.createElement("button"); save.type = "button"; save.textContent = "Save";
-      save.style.cssText = "background:#0f766e;color:#fff;border-radius:.75rem;padding:.7rem 1.25rem;font-weight:600;border:0;cursor:pointer;";
+      save.style.cssText = "background:#2b4470;color:#fff;border-radius:.75rem;padding:.7rem 1.25rem;font-weight:600;border:0;cursor:pointer;";
       const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Cancel";
       cancel.style.cssText = "background:var(--bg);color:var(--text);border-radius:.75rem;padding:.7rem 1.25rem;font-weight:600;border:1px solid var(--line);cursor:pointer;";
       save.addEventListener("click", async () => {
@@ -1219,7 +1233,7 @@ function renderAuth(){
       authBtn.setAttribute("aria-label", "Account: " + email);
       authBtn.innerHTML =
         '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>' +
-        (ownerSignedIn ? '<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-teal"></span>' : '');
+        (ownerSignedIn ? '<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-teal-600"></span>' : '');
     } else {
       authBtn.className = "w-auto px-4 h-10 rounded-xl surface flex items-center justify-center";
       authBtn.textContent = "Sign in";
