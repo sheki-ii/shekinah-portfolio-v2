@@ -1211,7 +1211,22 @@ function renderPosts(){
 }
 
 function renderAuth(){
-  if (authBtn) authBtn.textContent = ownerSignedIn ? OWNER_EMAIL : (currentEmail || "Sign in");
+  if (authBtn){
+    if (ownerSignedIn || currentEmail){
+      const email = ownerSignedIn ? OWNER_EMAIL : currentEmail;
+      authBtn.className = "relative w-10 h-10 rounded-xl surface flex items-center justify-center";
+      authBtn.title = "Signed in as " + email + (ownerSignedIn ? " (owner)" : "") + " — click to manage";
+      authBtn.setAttribute("aria-label", "Account: " + email);
+      authBtn.innerHTML =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>' +
+        (ownerSignedIn ? '<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-teal"></span>' : '');
+    } else {
+      authBtn.className = "w-auto px-4 h-10 rounded-xl surface flex items-center justify-center";
+      authBtn.textContent = "Sign in";
+      authBtn.title = "Sign in with your email";
+      authBtn.removeAttribute("aria-label");
+    }
+  }
   if (postWrap) postWrap.hidden = !ownerSignedIn;
   if (postHint) postHint.style.display = ownerSignedIn ? "none" : "";
   if (visitsWrap) visitsWrap.hidden = !ownerSignedIn;
