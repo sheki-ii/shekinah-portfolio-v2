@@ -1071,7 +1071,19 @@ const fmt = (iso) => { try { return new Date(iso).toLocaleString(); } catch(e){ 
 
 // ---- state ----
 let postsAll = [];
-let editingGlobal = -1;
+let editingGlobal = null;
+
+function showToast(msg, ms){
+  if (!toast) return;
+  toast.textContent = msg;
+  toast.hidden = false;
+  toast.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => {
+    toast.classList.remove("show");
+    setTimeout(() => { toast.hidden = true; }, 300);
+  }, ms || 1800);
+}
 
 function showApp(){ if (loginScreen) loginScreen.classList.add("hidden"); if (appContent) appContent.hidden = false; }
 function showLogin(){ if (loginScreen) loginScreen.classList.remove("hidden"); if (appContent) appContent.hidden = true; }
@@ -1147,10 +1159,15 @@ async function loadPosts(){
   const local = loadLS(POSTS_KEY, []);
   if (FBOK && remote && Object.keys(remote).length > 0){
     postsSource = "firebase";
-    postsAll = Object.entries(remote).map(([k, v]) => ({ ...(v || {}), _key: k }));
+    postsAll = Object.entries(remote).map(([k, v]) => ({ ...(v || {}), _key: k, uid: k }));
   } else {
     postsSource = "local";
-    postsAll = (Array.isArray(local) ? local : []).map(p => ({ ...(p || {}), _key: null }));
+    postsAll = (Array.isArray(local) ? local : []).map((p, i) => {
+      const copy = { ...(p || {}) };
+      copy._key = copy._key || null;
+      if (!copy.uid) copy.uid = "local_" + Date.now() + "_" + i + "_" + Math.random().toString(36).slice(2, 7);
+      return copy;
+    });
   }
   if (!Array.isArray(postsAll)) postsAll = [];
 }
@@ -1158,10 +1175,9 @@ function renderPosts(){
   if (!reflectionPosts) return;
   reflectionPosts.innerHTML = "";
   if (!postsAll.length){ const p = document.createElement("p"); p.className = "muted"; p.textContent = "Nothing posted yet."; reflectionPosts.appendChild(p); return; }
-  postsAll.slice().reverse().forEach((post, idx) => {
-    const realIdx = postsAll.length - 1 - idx;
+  postsAll.slice().reverse().forEach((post) => {
     const card = document.createElement("article"); card.className = "surface rounded-2xl p-6";
-    if (editingGlobal === realIdx){
+    if (editingGlobal === post.uid){
       const ti = document.createElement("input"); ti.type = "text"; ti.value = post.title || ""; ti.placeholder = "Reflection title...";
       ti.style.cssText = "width:100%;border-radius:.5rem;padding:.75rem 1rem;border:1px solid var(--line,#d7e2f0);background:var(--bg);color:var(--text);font-size:1.25rem;font-weight:bold;margin-bottom:.75rem;";
       const ta = document.createElement("textarea"); ta.value = post.body || ""; ta.placeholder = "Write your reflection..."; ta.rows = 8;
@@ -1202,7 +1218,7 @@ function renderPosts(){
         post.title = ti.value.trim(); post.body = ta.value.trim();
         if (!post.title && !post.body){
           alert("Please add a title or a message before saving.");
-          editingGlobal = -1; renderPosts();
+          editingGlobal = null; renderPosts();
           return;
         }
         post.at = new Date().toISOString();
@@ -1212,18 +1228,22 @@ function renderPosts(){
           } else if (postsSource === "firebase"){
             throw new Error("This post has no cloud key");
           } else {
-            const arr = loadLS(POSTS_KEY, []); arr[realIdx] = post; saveLS(POSTS_KEY, arr);
+            const arr = loadLS(POSTS_KEY, []);
+            const i = arr.findIndex(p => p && (p.uid === post.uid || p._key === post._key));
+            if (i > -1) arr[i] = post; else arr.push(post);
+            saveLS(POSTS_KEY, arr);
           }
         } catch(err){
           console.warn(err);
           alert("Your edit could not be saved: " + (err && err.message ? err.message : "unknown error"));
-          editingGlobal = -1; await loadPosts(); renderPosts();
+          editingGlobal = null; await loadPosts(); renderPosts();
           return;
         }
-        editingGlobal = -1;
+        editingGlobal = null;
+        showToast("Reflection updated" + (postsSource === "firebase" ? "" : " (this device only)"));
         await loadPosts(); renderPosts();
       });
-      cancel.addEventListener("click", () => { editingGlobal = -1; renderPosts(); });
+      cancel.addEventListener("click", () => { editingGlobal = null; renderPosts(); });
       row.appendChild(save); row.appendChild(cancel); card.appendChild(row);
     } else {
       if (post.title){ const h = document.createElement("h3"); h.className = "font-display font-bold text-xl"; h.textContent = post.title; card.appendChild(h); }
@@ -1232,7 +1252,7 @@ function renderPosts(){
       if (ownerSignedIn){
         const row = document.createElement("div"); row.style.cssText = "margin-top:.75rem;display:flex;gap:.5rem;";
         const eb = document.createElement("button"); eb.type = "button"; eb.textContent = "Edit"; eb.className = "text-sm font-semibold underline";
-        eb.addEventListener("click", () => { editingGlobal = realIdx; renderPosts(); });
+        eb.addEventListener("click", () => { editingGlobal = post.uid; renderPosts(); });
         const del = document.createElement("button"); del.type = "button"; del.textContent = "Delete"; del.className = "text-sm font-semibold underline";
         del.addEventListener("click", async () => {
           if (!confirm("Delete this reflection? This cannot be undone.")) return;
@@ -1242,13 +1262,17 @@ function renderPosts(){
             } else if (postsSource === "firebase"){
               throw new Error("This post has no cloud key");
             } else {
-              const arr = loadLS(POSTS_KEY, []); arr.splice(realIdx, 1); saveLS(POSTS_KEY, arr);
+              const arr = loadLS(POSTS_KEY, []);
+              const i = arr.findIndex(p => p && (p.uid === post.uid || p._key === post._key));
+              if (i > -1) arr.splice(i, 1);
+              saveLS(POSTS_KEY, arr);
             }
           } catch(err){
             console.warn(err);
             alert("Could not delete the post: " + (err && err.message ? err.message : "unknown error"));
             return;
           }
+          showToast("Reflection deleted" + (postsSource === "firebase" ? "" : " (this device only)"));
           await loadPosts(); renderPosts();
         });
         row.appendChild(eb); row.appendChild(del); card.appendChild(row);
